@@ -22,7 +22,8 @@ On considère la V1 réussie si elle tourne sur le téléphone de l'utilisateur 
 - **Paramètres** ;
 - **Thème** bicolore jour/nuit.
 
-### Reporté en V2
+### Abandonné (décision du 2026-10-06 : garder l'app légère, pas de V2)
+Les points ci-dessous, prévus d'abord pour une V2, ne seront pas faits.
 - Collage (onglet visible mais grisé, marqué « Bientôt ») ;
 - Ajout de GIF et de texte sur les images ;
 - Rognage des vidéos ;
