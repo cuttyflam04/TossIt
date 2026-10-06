@@ -4,9 +4,6 @@
     <string name="tab_random">Random</string>
     <string name="tab_favorites">Favoris</string>
     <string name="tab_slideshow">Slideshow</string>
-    <string name="tab_collage">Collage</string>
-    <string name="soon">bientôt</string>
-    <string name="collage_soon_description">Collage, bientôt disponible</string>
     <string name="settings">Paramètres</string>
     <string name="manage_media_banner">Sans la gestion des médias, Android demandera une confirmation à chaque action.</string>
 

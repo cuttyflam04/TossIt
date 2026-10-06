@@ -24,7 +24,7 @@ On considère la V1 réussie si elle tourne sur le téléphone de l'utilisateur 
 
 ### Abandonné (décision du 2026-10-06 : garder l'app légère, pas de V2)
 Les points ci-dessous, prévus d'abord pour une V2, ne seront pas faits.
-- Collage (onglet visible mais grisé, marqué « Bientôt ») ;
+- Collage (l'onglet grisé « Bientôt » a été retiré) ;
 - Ajout de GIF et de texte sur les images ;
 - Rognage des vidéos ;
 - Musique de fond et transitions variées dans le Slideshow ;
@@ -53,7 +53,7 @@ Les points ci-dessous, prévus d'abord pour une V2, ne seront pas faits.
 
 ## 4. Navigation et écrans
 
-Une barre de 4 onglets en bas : **Random · Favoris · Slideshow · Collage (grisé)**. Une icône ⚙️ en haut à droite ouvre les Paramètres. La navigation est un simple état Compose, sans bibliothèque.
+Une barre de 3 onglets en bas : **Random · Favoris · Slideshow**. Une icône en haut à droite ouvre les Paramètres. La navigation est un simple état Compose, sans bibliothèque.
 
 ### 4.0 Premier lancement
 Un écran unique explique les deux permissions et les demande l'une après l'autre.

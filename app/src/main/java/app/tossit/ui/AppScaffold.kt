@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,7 +50,6 @@ enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     RANDOM(R.string.tab_random, TossItIcons.Shuffle),
     FAVORITES(R.string.tab_favorites, TossItIcons.Heart),
     SLIDESHOW(R.string.tab_slideshow, TossItIcons.Play),
-    COLLAGE(R.string.tab_collage, TossItIcons.Collage),
 }
 
 /** Logotype : « Toss » à l'encre du thème, « It » à l'accent. */
@@ -146,19 +143,11 @@ private fun TopBar(onOpenSettings: () -> Unit) {
 private fun BottomBar(tab: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar {
         Tab.entries.forEach {
-            val soon = it == Tab.COLLAGE
             NavigationBarItem(
                 selected = tab == it,
                 onClick = { onSelect(it) },
-                enabled = !soon,
                 icon = {
-                    if (soon) {
-                        BadgedBox(badge = { Badge { Text(stringResource(R.string.soon)) } }) {
-                            Icon(it.icon, contentDescription = stringResource(R.string.collage_soon_description))
-                        }
-                    } else {
-                        Icon(if (it == Tab.FAVORITES && tab == it) TossItIcons.HeartFilled else it.icon, contentDescription = null)
-                    }
+                    Icon(if (it == Tab.FAVORITES && tab == it) TossItIcons.HeartFilled else it.icon, contentDescription = null)
                 },
                 label = { Text(stringResource(it.label)) },
             )
