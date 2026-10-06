@@ -20,3 +20,6 @@ local.properties
 
 # Médias de test personnels : jamais dans le dépôt
 /Pictures/
+
+# APK livrées (fichiers générés, hors dépôt)
+*.apk
