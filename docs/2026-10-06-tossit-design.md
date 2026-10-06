@@ -94,6 +94,7 @@ Réservé aux photos.
 
 ### 4.5 Paramètres
 - **Thème** : clair, sombre ou automatique ;
+- **Animation des swipes** : « Inclinée » (défaut, le média penche en suivant le doigt) ou « Simple » (il glisse en ligne droite, dans toutes les directions) ;
 - **Sensibilité des swipes** ;
 - **Inversion des gestes** (haut et bas) ;
 - **Remélanger le paquet Random** ;

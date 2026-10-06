@@ -116,6 +116,9 @@
     <string name="nav_swipe">Glisser</string>
     <string name="nav_edge_tap">Toucher un bord</string>
     <string name="setting_immersive">Mode immersif : masquer l\'interface sur un média seul (toucher le centre pour l\'afficher)</string>
+    <string name="setting_swipe_animation">Animation des swipes</string>
+    <string name="swipe_tilted">Inclinée</string>
+    <string name="swipe_simple">Simple (sans inclinaison)</string>
     <string name="setting_sensitivity">Sensibilité des swipes</string>
     <string name="sensitivity_low">Faible</string>
     <string name="sensitivity_normal">Normale</string>

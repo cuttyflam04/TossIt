@@ -45,6 +45,7 @@ fun SwipeableMedia(
     settled: Int,
     flyAway: Boolean,
     edgeTap: Boolean, // navigation « Toucher un bord » : le glissement horizontal est ignoré
+    tilt: Boolean, // true : le média penche en suivant le doigt ; false : il glisse en ligne droite
     onAction: (SwipeAction) -> Unit,
     onDoubleTap: () -> Unit,
     onCenterTap: () -> Unit, // toucher qui n'est pas une navigation par bord (mode immersif)
@@ -147,7 +148,7 @@ fun SwipeableMedia(
             .graphicsLayer {
                 translationX = offset.value.x
                 translationY = offset.value.y - fly.value * size.height * 0.6f
-                rotationZ = (offset.value.x / size.width * 16f).coerceIn(-8f, 8f)
+                rotationZ = if (tilt) (offset.value.x / size.width * 16f).coerceIn(-8f, 8f) else 0f
                 scaleX = 1f - 0.7f * fly.value
                 scaleY = scaleX
                 alpha = 1f - fly.value

@@ -41,6 +41,7 @@ class SettingsStore(context: Context) {
         val navMode = stringPreferencesKey("nav_mode")
         val mediaFilter = stringPreferencesKey("media_filter")
         val immersive = booleanPreferencesKey("immersive")
+        val tiltSwipe = booleanPreferencesKey("tilt_swipe")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
         val deckOrder = stringPreferencesKey("deck_order")
@@ -64,6 +65,10 @@ class SettingsStore(context: Context) {
     suspend fun setMediaFilter(value: MediaFilter) = set(Keys.mediaFilter, value.name)
     val immersive: Flow<Boolean> = store.data.map { it[Keys.immersive] ?: true }
     suspend fun setImmersive(value: Boolean) = set(Keys.immersive, value)
+
+    /** Animation des swipes : inclinée (true, défaut) ou simple, en ligne droite. */
+    val tiltSwipe: Flow<Boolean> = store.data.map { it[Keys.tiltSwipe] ?: true }
+    suspend fun setTiltSwipe(value: Boolean) = set(Keys.tiltSwipe, value)
 
     /** Colonnes d'une grille ([key] = "random", "favorites" ou "folders"), 4 par défaut. */
     fun gridColumns(key: String): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: 4 }

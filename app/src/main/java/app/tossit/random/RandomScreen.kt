@@ -186,6 +186,7 @@ fun RandomContent(
                     settled = state.settled,
                     flyAway = state.flying,
                     edgeTap = state.navMode == NavMode.EDGE_TAP,
+                    tilt = state.tiltSwipe,
                     onAction = onSwipe,
                     onDoubleTap = onToggleFavorite,
                     onCenterTap = { if (immersive) showControls = !showControls },
