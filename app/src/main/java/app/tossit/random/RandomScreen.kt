@@ -53,6 +53,7 @@ import app.tossit.media.HeartBurst
 import app.tossit.media.InfoSheet
 import app.tossit.media.MediaThumbnail
 import app.tossit.media.MediaView
+import app.tossit.media.prefetch
 import app.tossit.media.shareMedia
 import app.tossit.ui.HideChrome
 import app.tossit.ui.TossItIcons
@@ -166,6 +167,9 @@ fun RandomContent(
     val controlsVisible = !immersive || showControls
     HideChrome(!controlsVisible)
     var sound by remember(current?.id, state.soundOn) { mutableStateOf(state.soundOn) }
+    // Pré-charge les médias suivants : après un swipe, le prochain s'affiche sans temps blanc.
+    val context = LocalContext.current
+    LaunchedEffect(current?.id) { prefetch(context, state.upcoming.drop(1).take(3)) }
 
     Column(modifier.fillMaxSize()) {
         if (controlsVisible) TopControls(state, onOpenFolders = { choosingFolders = true }, onFilterChange, onToggleGrid)

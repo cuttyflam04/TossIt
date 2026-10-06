@@ -46,7 +46,7 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Box(modifier.aspectRatio(1f)) {
         AsyncImage(
-            model = mediaRequest(context, item),
+            model = mediaRequest(context, item, THUMB_SIZE_PX),
             contentDescription = item.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -133,7 +133,7 @@ fun MediaView(
     Box(modifier, contentAlignment = Alignment.Center) {
         // Formats différents : l'espace libre autour du média montre le même média, flouté et assombri.
         AsyncImage(
-            model = mediaRequest(context, item, sizePx = 96),
+            model = mediaRequest(context, item, BLUR_SIZE_PX),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().blur(32.dp, BlurredEdgeTreatment.Rectangle),

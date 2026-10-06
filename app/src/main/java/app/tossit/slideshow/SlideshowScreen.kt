@@ -57,6 +57,8 @@ import app.tossit.data.MediaRepository
 import app.tossit.data.NavMode
 import app.tossit.data.SettingsStore
 import app.tossit.media.MediaView
+import app.tossit.media.prefetch
+import androidx.compose.ui.platform.LocalContext
 import app.tossit.R
 import androidx.compose.ui.res.stringResource
 import app.tossit.ui.Choices
@@ -219,6 +221,8 @@ fun SlideshowPlayer(show: Slideshow, onExit: () -> Unit, modifier: Modifier = Mo
     BackHandler(onBack = onExit)
 
     val item = sequence[index]
+    val context = LocalContext.current
+    LaunchedEffect(tick) { prefetch(context, listOfNotNull(sequence.getOrNull(index + 1))) }
     LaunchedEffect(tick, paused) {
         if (paused) return@LaunchedEffect
         val seconds = if (item.isVideo) cfg.videoMaxSeconds else cfg.photoSeconds

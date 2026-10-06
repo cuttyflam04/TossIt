@@ -46,6 +46,7 @@ fun SwipeableMedia(
     flyAway: Boolean,
     edgeTap: Boolean, // navigation « Toucher un bord » : le glissement horizontal est ignoré
     tilt: Boolean, // true : le média penche en suivant le doigt ; false : il glisse en ligne droite
+    vertical: Boolean = true, // false : seulement gauche/droite (visionneur des Favoris, sans tri)
     onAction: (SwipeAction) -> Unit,
     onDoubleTap: () -> Unit,
     onCenterTap: () -> Unit, // toucher qui n'est pas une navigation par bord (mode immersif)
@@ -100,7 +101,7 @@ fun SwipeableMedia(
 
     Box(
         modifier
-            .pointerInput(enabled, threshold, inverted, edgeTap) {
+            .pointerInput(enabled, threshold, inverted, edgeTap, vertical) {
                 if (!enabled) return@pointerInput
                 detectDragGestures(
                     onDragEnd = {
@@ -111,7 +112,7 @@ fun SwipeableMedia(
                         val horizontal = abs(v.x) > abs(v.y)
                         val action = when {
                             horizontal && abs(v.x) > threshold * w -> if (v.x < 0) SwipeAction.NEXT else SwipeAction.PREVIOUS
-                            !horizontal && abs(v.y) > threshold * h -> if ((v.y < 0) != inverted) SwipeAction.MOVE else SwipeAction.TRASH
+                            vertical && !horizontal && abs(v.y) > threshold * h -> if ((v.y < 0) != inverted) SwipeAction.MOVE else SwipeAction.TRASH
                             else -> null
                         }
                         scope.launch {
@@ -133,7 +134,7 @@ fun SwipeableMedia(
                 ) { change, drag ->
                     if (leaving) return@detectDragGestures
                     change.consume()
-                    val move = if (edgeTap) Offset(0f, drag.y) else drag
+                    val move = Offset(if (edgeTap) 0f else drag.x, if (vertical) drag.y else 0f)
                     scope.launch { offset.snapTo(offset.value + move) }
                 }
             }

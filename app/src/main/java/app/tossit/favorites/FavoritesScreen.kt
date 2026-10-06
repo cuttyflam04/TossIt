@@ -42,6 +42,11 @@ import app.tossit.media.InfoSheet
 import app.tossit.media.MediaThumbnail
 import app.tossit.media.MediaView
 import app.tossit.media.shareMedia
+import app.tossit.data.NavMode
+import app.tossit.media.prefetch
+import app.tossit.random.SwipeAction
+import app.tossit.random.SwipeableMedia
+import androidx.compose.runtime.LaunchedEffect
 import app.tossit.ui.HideChrome
 import app.tossit.ui.ZoomableGrid
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -61,6 +66,9 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
     val items: StateFlow<List<MediaItem>?> = _items.asStateFlow()
     val columns: StateFlow<Int> = settings.gridColumns(GRID_KEY).stateIn(viewModelScope, SharingStarted.Eagerly, 4)
     val immersive: StateFlow<Boolean> = settings.immersive.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val tilt: StateFlow<Boolean> = settings.tiltSwipe.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val navMode: StateFlow<NavMode> = settings.navMode.stateIn(viewModelScope, SharingStarted.Eagerly, NavMode.SWIPE)
+    val threshold: StateFlow<Float> = settings.swipeThreshold.stateIn(viewModelScope, SharingStarted.Eagerly, 0.25f)
 
     fun setColumns(n: Int) {
         viewModelScope.launch { settings.setGridColumns(GRID_KEY, n) }
@@ -96,6 +104,9 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
     val items by vm.items.collectAsStateWithLifecycle()
     val columns by vm.columns.collectAsStateWithLifecycle()
     val immersive by vm.immersive.collectAsStateWithLifecycle()
+    val tilt by vm.tilt.collectAsStateWithLifecycle()
+    val navMode by vm.navMode.collectAsStateWithLifecycle()
+    val threshold by vm.threshold.collectAsStateWithLifecycle()
     var opened by rememberSaveable { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     val list = items
@@ -111,6 +122,9 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
                 onShare = { shareMedia(context, it) },
                 onToggleFavorite = { vm.toggleFavorite(it, launcher::run) },
                 immersive = immersive,
+                tilt = tilt,
+                edgeTap = navMode == NavMode.EDGE_TAP,
+                threshold = threshold,
                 modifier = modifier,
             )
         }
@@ -125,7 +139,10 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
     }
 }
 
-/** Visionneur : swipe gauche ou droite uniquement, sans les gestes de tri de Random. */
+/**
+ * Visionneur : même geste que Random (le média suit le doigt et s'envole), mais gauche/droite seulement,
+ * sans les gestes de tri.
+ */
 @Composable
 fun FullscreenViewer(
     items: List<MediaItem>,
@@ -133,6 +150,9 @@ fun FullscreenViewer(
     onShare: (MediaItem) -> Unit,
     onToggleFavorite: (MediaItem) -> Unit,
     immersive: Boolean,
+    tilt: Boolean,
+    edgeTap: Boolean,
+    threshold: Float,
     modifier: Modifier = Modifier,
 ) {
     var index by remember { mutableIntStateOf(start) }
@@ -148,46 +168,47 @@ fun FullscreenViewer(
     val controlsVisible = !immersive || showControls
     HideChrome(!controlsVisible)
     var sound by remember(item.id) { mutableStateOf(false) }
-    val latestSize by rememberUpdatedState(items.size)
-    val latestImmersive by rememberUpdatedState(immersive)
+    var settled by remember { mutableIntStateOf(0) } // au premier ou dernier favori : retour en place
     val toggle = {
         heart++
         onToggleFavorite(item)
     }
-    val latestToggle by rememberUpdatedState(toggle)
+    val context = LocalContext.current
+    LaunchedEffect(item.id) { prefetch(context, listOfNotNull(items.getOrNull(index + 1), items.getOrNull(index - 1))) }
 
     if (showInfo) InfoSheet(item, onDismiss = { showInfo = false })
     Column(modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { latestToggle() },
-                        onTap = { if (latestImmersive) showControls = !showControls },
-                    )
-                }
-                .pointerInput(Unit) {
-                    var total = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { total = 0f },
-                        onDragEnd = {
-                            if (total < -100) index = (index + 1).coerceAtMost(latestSize - 1)
-                            if (total > 100) index = (index - 1).coerceAtLeast(0)
-                        },
-                    ) { _, dx -> total += dx }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            SwipeableMedia(
+                threshold = threshold,
+                inverted = false,
+                enabled = true,
+                itemKey = item.id,
+                settled = settled,
+                flyAway = false,
+                edgeTap = edgeTap,
+                tilt = tilt,
+                vertical = false,
+                onAction = { action ->
+                    when {
+                        action == SwipeAction.NEXT && index < items.lastIndex -> index++
+                        action == SwipeAction.PREVIOUS && index > 0 -> index--
+                        else -> settled++
+                    }
                 },
-            contentAlignment = Alignment.Center,
-        ) {
-            MediaView(
-                item = item,
-                soundOn = sound,
-                modifier = Modifier.fillMaxSize(),
                 onDoubleTap = toggle,
-                onTap = { immersive.also { if (it) showControls = !showControls } },
-                onToggleSound = { sound = !sound },
-            )
+                onCenterTap = { if (immersive) showControls = !showControls },
+                modifier = Modifier.fillMaxSize(),
+            ) { tapAt ->
+                MediaView(
+                    item = item,
+                    soundOn = sound,
+                    modifier = Modifier.fillMaxSize(),
+                    onDoubleTap = toggle,
+                    onTap = { x -> tapAt(x) || immersive.also { if (it) showControls = !showControls } },
+                    onToggleSound = { sound = !sound },
+                )
+            }
             HeartBurst(trigger = heart, favorite = !item.isFavorite)
         }
         if (controlsVisible) {

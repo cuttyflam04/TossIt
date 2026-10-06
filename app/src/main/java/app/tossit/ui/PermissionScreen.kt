@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,23 @@ fun hasReadAccess(context: Context) = READ_PERMISSIONS.all {
     context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
 }
 
+/**
+ * Android n'accorde un déplacement sans fenêtre (createWriteRequest + MANAGE_MEDIA) que si l'app a aussi
+ * ACCESS_MEDIA_LOCATION (MediaProvider, PermissionActivity.shouldShowActionDialog). Facultative : sans elle,
+ * Android demande simplement confirmation à chaque déplacement.
+ */
+private const val MEDIA_LOCATION = Manifest.permission.ACCESS_MEDIA_LOCATION
+
+/** Pour les installations déjà autorisées avant l'ajout de ACCESS_MEDIA_LOCATION : demandée au démarrage si absente. */
+@Composable
+fun RequestMediaLocationIfMissing() {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (context.checkSelfPermission(MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) launcher.launch(MEDIA_LOCATION)
+    }
+}
+
 @Composable
 fun PermissionScreen(onGranted: () -> Unit) {
     val context = LocalContext.current
@@ -54,7 +72,7 @@ fun PermissionScreen(onGranted: () -> Unit) {
     }
     val read = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         when {
-            !result.values.all { it } -> denied = true
+            !READ_PERMISSIONS.all { result[it] == true } -> denied = true
             MediaStore.canManageMedia(context) -> onGranted()
             else -> manageMedia.launch(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:app.tossit".toUri()))
         }
@@ -81,7 +99,7 @@ fun PermissionScreen(onGranted: () -> Unit) {
                 if (denied) {
                     appSettings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:app.tossit".toUri()))
                 } else {
-                    read.launch(READ_PERMISSIONS)
+                    read.launch(READ_PERMISSIONS + MEDIA_LOCATION)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
