@@ -1,0 +1,60 @@
+package app.tossit.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * Jeu d'icônes de TossIt, dessiné ici sur une grille de 24 : trait de 2, extrémités arrondies.
+ * Sans dépendance (material-icons n'est pas dans la liste autorisée). Teintées par Icon(tint).
+ */
+object TossItIcons {
+    val Shuffle = stroke("shuffle", "M3 6h3c4.5 0 5.5 12 10 12h5", "M3 18h3c4.5 0 5.5-12 10-12h5", "M18 3l3 3-3 3", "M18 15l3 3-3 3")
+    val Heart = stroke("heart", HEART)
+    val HeartFilled = filled("heart_filled", HEART)
+    val Play = filled("play", "M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2C7.9 3.5 7 4 7 4.8z")
+    val Collage = stroke("collage", "M4 4h7v9H4z", "M13 4h7v5h-7z", "M13 11h7v9h-7z", "M4 15h7v5H4z")
+    val Settings = stroke("settings", "M4 6h9", "M17 6h3", "M15 4v4", "M4 12h3", "M11 12h9", "M9 10v4", "M4 18h11", "M19 18h1", "M17 16v4")
+    val Folder = stroke("folder", "M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z")
+    val Grid = stroke("grid", "M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
+    val Single = stroke("single", "M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z")
+    val Share = stroke("share", "M12 3v12", "M7 8l5-5 5 5", "M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13")
+    val Crop = stroke("crop", "M6 2v14a2 2 0 0 0 2 2h14", "M2 6h14a2 2 0 0 1 2 2v14")
+    val Info = stroke("info", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z", "M12 11v6", "M12 7.5v.5")
+    val Check = stroke("check", "M5 12.5l4.5 4.5L19 7.5")
+    val Plus = stroke("plus", "M12 5v14", "M5 12h14")
+    val Close = stroke("close", "M6 6l12 12", "M18 6L6 18")
+    val Previous = stroke("previous", "M18 6.5v11L9.5 12z", "M6 6v12")
+    val Next = stroke("next", "M6 6.5v11l8.5-5.5z", "M18 6v12")
+    val Pause = stroke("pause", "M8 5v14", "M16 5v14")
+    val Photo = stroke("photo", "M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z", "M4.5 17l5-5.5 4 4 2.5-2.5 3.5 3.5", "M15.5 8.5h.01")
+    val Video = stroke("video", "M5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5v-7A2.5 2.5 0 0 1 5.5 6z", "M16 10.5l5-3v9l-5-3")
+    val All = stroke("all", "M8 3.5h10A2.5 2.5 0 0 1 20.5 6v10", "M6 7h10A2.5 2.5 0 0 1 18.5 9.5v9A2.5 2.5 0 0 1 16 21H6a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 6 7z")
+    val SoundOn = stroke("sound_on", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11")
+    val SoundOff = stroke("sound_off", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M16 9.5l5 5", "M21 9.5l-5 5")
+    val Warning = stroke("warning", "M12 4l9 16H3z", "M12 10v4", "M12 17v.5")
+}
+
+private const val HEART =
+    "M12 20s-7.5-4.6-9.2-9.4C1.6 7.3 3.6 4 6.9 4c2.2 0 3.6 1.3 5.1 3.2C13.5 5.3 14.9 4 17.1 4c3.3 0 5.3 3.3 4.1 6.6C19.5 15.4 12 20 12 20z"
+
+private fun build(name: String, filled: Boolean, paths: Array<out String>): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        paths.forEach {
+            addPath(
+                pathData = addPathNodes(it),
+                fill = if (filled) SolidColor(Color.Black) else null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+private fun stroke(name: String, vararg paths: String) = build(name, filled = false, paths)
+private fun filled(name: String, vararg paths: String) = build(name, filled = true, paths)

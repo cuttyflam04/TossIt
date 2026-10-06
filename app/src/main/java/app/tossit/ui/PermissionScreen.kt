@@ -1,0 +1,90 @@
+package app.tossit.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import app.tossit.R
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+
+private val READ_PERMISSIONS =
+    arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+
+fun hasReadAccess(context: Context) = READ_PERMISSIONS.all {
+    context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+}
+
+@Composable
+fun PermissionScreen(onGranted: () -> Unit) {
+    val context = LocalContext.current
+    var denied by remember { mutableStateOf(false) }
+
+    // Quel que soit le choix sur MANAGE_MEDIA, on continue : l'app marche avec les fenêtres système.
+    val manageMedia = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onGranted() }
+    val appSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (hasReadAccess(context)) onGranted()
+    }
+    val read = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        when {
+            !result.values.all { it } -> denied = true
+            MediaStore.canManageMedia(context) -> onGranted()
+            else -> manageMedia.launch(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:app.tossit".toUri()))
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.size(112.dp).background(BrandOrange, RoundedCornerShape(32.dp)),
+        )
+        Wordmark(style = MaterialTheme.typography.displaySmall)
+        Text(
+            stringResource(if (denied) R.string.permission_denied else R.string.permission_intro),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = {
+                if (denied) {
+                    appSettings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:app.tossit".toUri()))
+                } else {
+                    read.launch(READ_PERMISSIONS)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(if (denied) R.string.open_settings else R.string.allow)) }
+    }
+}

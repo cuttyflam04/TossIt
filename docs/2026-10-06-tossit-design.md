@@ -1,0 +1,213 @@
+﻿# TossIt : spécification V1
+
+*Date : 2026-10-06. Emplacement prévu : `E:\FDM\AI Projects\Claude\Projects\TossIt\docs\`*
+
+## 1. Intention
+
+TossIt est une galerie Android à usage personnel, peut-être publiée plus tard. Elle poursuit **deux buts à parts égales** :
+
+- **Trier** : parcourir ses médias au hasard et les ranger ou les jeter d'un swipe ;
+- **Redécouvrir** : revoir ses photos et vidéos par le hasard, les favoris et les diaporamas.
+
+On considère la V1 réussie si elle tourne sur le téléphone de l'utilisateur (Android 16), qu'elle trie vite, sans fenêtre système à chaque geste et sans perte de données, et qu'elle sait lancer un diaporama configurable.
+
+## 2. Périmètre
+
+### V1
+- **Random** : parcours aléatoire avec swipes de tri ;
+- **Favoris** ;
+- **Slideshow** configurable ;
+- **Rognage** des photos ;
+- **Partage et infos** ;
+- **Paramètres** ;
+- **Thème** bicolore jour/nuit.
+
+### Reporté en V2
+- Collage (onglet visible mais grisé, marqué « Bientôt ») ;
+- Ajout de GIF et de texte sur les images ;
+- Rognage des vidéos ;
+- Musique de fond et transitions variées dans le Slideshow ;
+- Couleurs personnalisées et statistiques de tri ;
+- Sélection multiple dans les grilles (appui long, puis Déplacer ou Corbeille sur toute la sélection).
+
+## 3. Plateforme et choix techniques
+
+- **Langage et interface** : Kotlin + Jetpack Compose (Material 3).
+- **Version Android** : minSdk 31 (Android 12), targetSdk et compileSdk 37 (appareil cible : Android 16).
+- **Dépendances, et uniquement celles-ci** :
+  - **Coil** (+ `coil-video`) : images et miniatures ;
+  - **Media3 ExoPlayer** : vidéos ;
+  - **DataStore Preferences** : paramètres et état du paquet.
+- **Interdits sans raison mesurée** : Hilt, Room, Retrofit, bibliothèque de rognage, bibliothèque de navigation tierce. MediaStore sert de base de données et l'injection se fait à la main.
+- **Fonctions natives utilisées** :
+  - `MediaStore` pour la lecture ;
+  - `RELATIVE_PATH` pour le déplacement ;
+  - `createTrashRequest` / `IS_TRASHED` pour la corbeille ;
+  - `createFavoriteRequest` / `IS_FAVORITE` pour les favoris ;
+  - `ACTION_SEND` pour le partage.
+- **Permissions** :
+  - `READ_MEDIA_IMAGES` et `READ_MEDIA_VIDEO` ;
+  - `MANAGE_MEDIA`, accordée une fois via `ACTION_REQUEST_MANAGE_MEDIA`, pour que déplacements et corbeille se fassent sans fenêtre système ;
+  - **Pas de** `MANAGE_EXTERNAL_STORAGE`, refusée par le Play Store pour une galerie.
+
+## 4. Navigation et écrans
+
+Une barre de 4 onglets en bas : **Random · Favoris · Slideshow · Collage (grisé)**. Une icône ⚙️ en haut à droite ouvre les Paramètres. La navigation est un simple état Compose, sans bibliothèque.
+
+### 4.0 Premier lancement
+Un écran unique explique les deux permissions et les demande l'une après l'autre.
+
+### 4.1 Random
+- **En haut** : un bouton « 📁 Dossiers (n) » qui ouvre la grille de dossiers (section 4.6), et un bouton ▦ / ▢ qui bascule entre la grille et le plein écran. La sélection de dossiers et le dernier mode sont mémorisés.
+- **En grille** : les médias qui restent à voir dans le paquet, dans l'ordre aléatoire, à partir du média courant. Toucher une miniature ouvre ce média en plein écran ; il passe en tête du paquet, sans marquer comme vus ceux qui le précédaient.
+- **Au centre** : le média en plein écran. Les vidéos se lancent automatiquement, en boucle, sans le son (réglable) ; un toucher active ou coupe le son.
+- **Gestes** :
+  - **swipe vers le haut** : le média monte et un grand panneau inférieur s'ouvre, présentant les dossiers en grille avec miniatures (section 4.6) : la case « + Nouveau dossier » en tête, puis les dossiers récemment utilisés, puis tous les autres. Au choix d'un dossier, le média s'envole avec une animation simple (translation + réduction + fondu) et le suivant apparaît. Si on ferme le panneau sans choisir, le média revient à sa place.
+  - **swipe vers le bas** : le média part à la corbeille système. Un bouton « Annuler » s'affiche pendant N secondes (réglable) et restaure le média à sa position. Aucune confirmation.
+  - **swipe à gauche ou à droite** : média suivant ou précédent dans le paquet ;
+  - **double-tap** : ajoute ou retire le favori, avec une animation de cœur.
+- **Barre d'actions** : Partager, Rogner (photos seulement), Infos (nom, date, taille, dimensions, dossier), Favori.
+- **Seuil de déclenchement** : réglable. Un geste en dessous du seuil ramène le média à sa place.
+
+### 4.2 Favoris
+Une grille zoomable (section 4.6) de tous les médias `IS_FAVORITE`, en lazy grid. Un toucher ouvre le visionneur plein écran avec la barre d'actions, **sans les swipes de tri**.
+
+### 4.3 Slideshow
+**Écran de réglages :**
+- **Source** : dossiers sélectionnés ou Favoris ;
+- **Type** : photos, vidéos ou les deux ;
+- **Ordre** : aléatoire ou chronologique ;
+- **Durée par photo** : 3, 5, 10 ou 20 s ;
+- **Vidéos** : lues en entier, ou coupées après X secondes ;
+- **Longueur** : N médias, une durée totale, ou en boucle ;
+- **Transition** : fondu ou aucune.
+
+**Bouton « Lancer »** : plein écran avec l'écran maintenu allumé. Un toucher met en pause et affiche les contrôles (précédent, pause, suivant, quitter). Les réglages sont mémorisés.
+
+### 4.4 Rognage
+Réservé aux photos.
+- Un cadre ajustable par les coins et les bords, et déplaçable.
+- Proportions : libre, 1:1, 4:3 ou 16:9.
+- « Enregistrer une copie » crée un nouveau fichier dans le même dossier, nommé `<nom>_crop.jpg`. **L'original n'est jamais écrasé.**
+- La découpe passe par `BitmapRegionDecoder` pour ne pas charger les très grandes images entières.
+
+### 4.5 Paramètres
+- **Thème** : clair, sombre ou automatique ;
+- **Sensibilité des swipes** ;
+- **Inversion des gestes** (haut et bas) ;
+- **Remélanger le paquet Random** ;
+- **Son des vidéos** activé par défaut : oui ou non ;
+- **Durée du bouton « Annuler »** : 3, 5 ou 10 s ;
+- **Navigation** (Random et diaporama) : « Glisser » (gauche/droite) ou « Toucher un bord » (côté droit = suivant, côté gauche = précédent, comme une liseuse). Dans Random, haut et bas restent des swipes dans les deux cas.
+
+La taille des grilles n'est pas un réglage : elle se change en pinçant et elle est mémorisée.
+
+### 4.5 bis Affichage, filtre et langue (ajouts du 2026-10-06)
+- **Formats différents** : derrière un média, l'espace libre est rempli par le même média, flouté et assombri ; le média reste entier.
+- **Mode immersif** (réglage, activé par défaut) : en vue d'un seul média (Random, visionneur des Favoris), l'en-tête, la barre d'actions, les onglets et les barres système disparaissent. Un toucher au centre les fait réapparaître ou disparaître ; en mode immersif, le son d'une vidéo se règle par un bouton de la barre d'actions.
+- **Filtre de type dans Random** : sélecteur Tout · Photos · Vidéos (icônes) à côté de Dossiers ; un changement remélange le paquet ; mémorisé.
+- **Langues** : français et anglais. L'app suit la langue du téléphone (anglais par défaut hors français) ; Paramètres → Langue : Système · Français · English (Android 13+, par app).
+- **Rotation des photos** : elle est lue dans MediaStore (`ORIENTATION`), pas dans l'EXIF, car certains appareils (Samsung) ne l'écrivent que dans MediaStore.
+
+### 4.6 Grilles
+- **Grille zoomable**, un seul composant réutilisé : pincer change le nombre de colonnes, de 2 à 6 (4 par défaut). Chaque grille (Random, Favoris, dossiers) retient sa taille.
+- **Grille de dossiers** : chaque case montre la dernière image du dossier (la plus récente), son nom et son nombre de médias.
+  - Choix des dossiers de Random : plein écran, une coche ✓ sur les dossiers sélectionnés, boutons « Tout », « Aucun » et « OK ».
+  - Déplacement : case « + Nouveau dossier » en tête, puis les récents, puis les autres ; le dossier actuel du média est exclu.
+
+## 5. Thème
+- **Jour** : fond blanc, accent orange.
+- **Nuit** : fond noir, accent violet.
+
+L'app a deux couleurs par thème, ni plus ni moins, et **pas de couleur dynamique Material You** : l'identité bicolore prime. Les teintes exactes sont à fixer lors de l'étape design, en respectant un contraste AA.
+
+**Teintes définitives (tâche 9, contrastes WCAG AA vérifiés) :**
+- Jour : fond `#FFFFFF`, accent `#CC4A00` (4,6:1 sur blanc ; texte blanc sur l'accent, 4,6:1).
+- Nuit : fond `#000000`, accent `#A78BFA` (7,7:1 sur noir ; encre `#1E0B47` sur l'accent, 7,7:1).
+- Orange vif de marque `#FF6A00` : réservé au logo et aux aplats sans texte (2,9:1 sur blanc, insuffisant pour du texte).
+- Icônes : jeu dessiné sur mesure (trait de 2 sur une grille de 24, extrémités arrondies), sans emoji ni bibliothèque.
+- Mouvement : une courbe d'arrivée (décélération), une de départ (accélération), et trois durées (200, 300, 500 ms).
+- Logo : une photo-carte blanche lancée de biais, avec des traits de mouvement, sur fond orange vif. Montagne et soleil sont découpés dans la carte ; une variante monochrome existe pour les icônes thématisées.
+
+## 6. Architecture
+
+Deux modules de logique et des écrans.
+
+1. **`MediaRepository`** : le seul code qui parle à MediaStore.
+   - `folders()` ;
+   - `media(folders, type)` ;
+   - `move(item, folder)` : met à jour `RELATIVE_PATH`, en créant le dossier si besoin ;
+   - `trash(item)` / `restore(item)` ;
+   - `setFavorite(item, bool)` ;
+   - `favorites()` ;
+   - observation des changements via un `ContentObserver`, exposé en Flow.
+2. **`ShuffleDeck`** : de la logique pure, testable sans Android.
+   - mélange la liste d'identifiants une seule fois ;
+   - garde la position courante ;
+   - `remove(id)` ;
+   - `insertNew(ids)` : insère au hasard dans la partie pas encore vue ;
+   - `reshuffle()` ;
+   - `bringToFront(id)` : place un média pas encore vu à la position courante (ouverture depuis la grille), sans toucher à l'ordre des autres ;
+   - son état (ordre + position + sélection de dossiers) est sauvegardé dans DataStore.
+3. **Écrans Compose** : chacun a un `ViewModel` qui lit ces deux modules. Aucun écran n'accède directement à MediaStore.
+
+**Flux d'un swipe vers le haut** :
+1. le geste dépasse le seuil ;
+2. le panneau des dossiers s'ouvre ;
+3. l'utilisateur choisit un dossier ;
+4. l'animation se lance ;
+5. `MediaRepository.move` est appelé ;
+6. en cas de succès, `ShuffleDeck.remove`, puis le média suivant s'affiche ;
+7. en cas d'échec, animation inverse et message.
+
+## 7. Cas d'erreur
+
+| Cas | Comportement |
+|---|---|
+| Accès aux médias refusé | Écran explicatif avec un bouton vers les réglages Android |
+| `MANAGE_MEDIA` refusée | L'app fonctionne avec les fenêtres système ; un bandeau le signale |
+| Média disparu (supprimé ailleurs) | Retiré du paquet en silence, on passe au suivant |
+| Échec d'un déplacement | Le média revient à sa place et un message s'affiche ; aucune perte (on ne fait jamais copier puis effacer) |
+| Nom de dossier existant ou invalide | Erreur affichée dans le champ de saisie |
+| Sélection vide ou paquet terminé | Écran « Tout vu ! » avec Remélanger et Changer de dossiers |
+| Vidéo illisible | Miniature et indicateur ; les swipes restent actifs |
+| Photo très grande au rognage | Découpe par région, sans chargement complet |
+
+## 8. Tests
+- **Tests unitaires JUnit** sur `ShuffleDeck` (aucune répétition, reprise, `remove`, `insertNew`, `reshuffle`) et sur le calcul du rectangle de rognage.
+- **Checklist sur appareil** à la fin de chaque étape du plan (swipes, corbeille vérifiée dans Google Photos, déplacements vérifiés dans le gestionnaire de fichiers, etc.).
+- **Un dossier `TossIt-Test`** rempli de médias factices. **Jamais de premiers essais sur les vraies photos.**
+
+## 9. Environnement de développement
+- Projet dans `E:\FDM\AI Projects\Claude\Projects\TossIt\`, sous Git. Rien sur C:.
+- Android Studio ou le SDK Android installé sur E: (dans `E:\FDM\AI Projects\Claude\outils\`). Rediriger aussi le cache Gradle (`GRADLE_USER_HOME`) vers E:, sinon il remplit C:.
+- Téléphone sous Android 16 avec le débogage USB activé.
+- Développement avec Claude Code.
+
+## 10. Compétences (skills) pour Claude Code
+
+### Déjà dans le flux
+- **Ponytail** : la discipline minimaliste, active sur toute tâche de code. C'est elle qui justifie la liste de dépendances réduite de la section 3.
+- **Superpowers** (obra) : `writing-plans` pour le plan, `executing-plans` ou `subagent-driven-development` pour l'exécution, `test-driven-development` pour `ShuffleDeck`, `systematic-debugging` et `verification-before-completion` pour les étapes de test. À vérifier : est-ce installé dans Claude Code, pas seulement dans claude.ai ?
+- **Impeccable** : pour l'étape design (hiérarchie, couleur, mouvement, accessibilité, critique des écrans). Il est pensé pour le web, mais ses principes s'appliquent. À utiliser surtout pour fixer les teintes, auditer le contraste et polir les animations.
+
+### À installer pour Android
+- **chrisbanes/skills** (recommandé). Chris Banes est une référence de l'écosystème Compose. Ses skills sont ciblés et légers : état Compose, effets de bord, performance de recomposition, lecture des gestes et animations hors composition (crucial pour des swipes fluides), Flow et StateFlow.
+  ```
+  /plugin marketplace add chrisbanes/skills
+  /plugin install chrisbanes-skills@chrisbanes-skills
+  ```
+
+### Écartés
+- **dpconde/claude-android-skill** et **alinaqi android-kotlin** : ils imposent Hilt, Room, Retrofit et une architecture multi-modules. C'est en contradiction directe avec Ponytail et avec la section 3.
+- **frontend-design** : spécifique au web (HTML/CSS/React), il n'est pas adapté à Compose.
+
+## 11. Ordre de construction (aperçu, le détail viendra dans le plan)
+1. Squelette : projet, thème bicolore, 4 onglets, permissions.
+2. `MediaRepository` en lecture + `ShuffleDeck` avec ses tests, puis Random en affichage seul.
+3. Swipes : corbeille + Annuler, puis déplacement + panneau + animation.
+4. Favoris + barre d'actions (partage, infos).
+5. Slideshow.
+6. Rognage.
+7. Paramètres + polissage (étape Impeccable).
+

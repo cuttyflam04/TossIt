@@ -1,0 +1,73 @@
+package app.tossit
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tossit.data.MediaRequestLauncher
+import app.tossit.data.SettingsStore
+import app.tossit.data.ThemeMode
+import app.tossit.favorites.FavoritesScreen
+import app.tossit.media.installImageLoader
+import app.tossit.random.RandomScreen
+import app.tossit.settings.SettingsScreen
+import app.tossit.slideshow.Slideshow
+import app.tossit.slideshow.SlideshowPlayer
+import app.tossit.slideshow.SlideshowScreen
+import app.tossit.ui.AppScaffold
+import app.tossit.ui.PermissionScreen
+import app.tossit.ui.Tab
+import app.tossit.ui.TossItTheme
+import app.tossit.ui.hasReadAccess
+
+class MainActivity : ComponentActivity() {
+    private var hasAccess by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        installImageLoader(applicationContext)
+        hasAccess = hasReadAccess(this)
+        val launcher = MediaRequestLauncher(this)
+        val settings = SettingsStore(this)
+        setContent {
+            val theme by settings.theme.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
+            val dark = when (theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            TossItTheme(dark = dark) {
+                if (hasAccess) {
+                    // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
+                    var slideshow by remember { mutableStateOf<Slideshow?>(null) }
+                    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+                    AppScaffold(onOpenSettings = { settingsOpen = true }, onTabClick = { settingsOpen = false }) { tab ->
+                        if (settingsOpen) {
+                            SettingsScreen(onBack = { settingsOpen = false })
+                        } else {
+                            when (tab) {
+                                Tab.RANDOM -> RandomScreen(launcher)
+                                Tab.FAVORITES -> FavoritesScreen(launcher)
+                                Tab.SLIDESHOW -> SlideshowScreen(onLaunch = { slideshow = it })
+                                Tab.COLLAGE -> Text(stringResource(tab.label))
+                            }
+                        }
+                    }
+                    slideshow?.let { SlideshowPlayer(it, onExit = { slideshow = null }) }
+                } else {
+                    PermissionScreen(onGranted = { hasAccess = true })
+                }
+            }
+        }
+    }
+}

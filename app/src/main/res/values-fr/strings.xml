@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Structure -->
+    <string name="tab_random">Random</string>
+    <string name="tab_favorites">Favoris</string>
+    <string name="tab_slideshow">Slideshow</string>
+    <string name="tab_collage">Collage</string>
+    <string name="soon">bientôt</string>
+    <string name="collage_soon_description">Collage, bientôt disponible</string>
+    <string name="settings">Paramètres</string>
+    <string name="manage_media_banner">Sans la gestion des médias, Android demandera une confirmation à chaque action.</string>
+
+    <!-- Permissions -->
+    <string name="permission_intro">Deux autorisations : lire tes photos et vidéos, puis gérer les médias pour les déplacer ou les jeter sans fenêtre de confirmation.</string>
+    <string name="permission_denied">TossIt a besoin de lire tes photos et vidéos pour fonctionner. Autorise l\'accès dans les réglages d\'Android.</string>
+    <string name="allow">Autoriser</string>
+    <string name="open_settings">Ouvrir les réglages</string>
+
+    <!-- Random -->
+    <string name="folders_count">Dossiers (%1$d)</string>
+    <string name="show_grid">Afficher en grille</string>
+    <string name="show_single">Afficher un par un</string>
+    <string name="filter_all">Photos et vidéos</string>
+    <string name="filter_photos">Photos seulement</string>
+    <string name="filter_videos">Vidéos seulement</string>
+    <string name="choose_folders_hint">Choisis des dossiers avec le bouton Dossiers en haut.</string>
+    <string name="all_seen">Tout vu !</string>
+    <string name="reshuffle">Remélanger</string>
+    <string name="change_folders_hint">Ou change de dossiers avec le bouton Dossiers en haut.</string>
+    <string name="trashed">Mis à la corbeille</string>
+    <string name="undo">Annuler</string>
+    <string name="trash_failed">Impossible de supprimer</string>
+    <string name="restore_failed">Restauration impossible</string>
+    <string name="favorite_failed">Favori impossible</string>
+    <string name="move_failed">Déplacement impossible</string>
+
+    <!-- Dossiers -->
+    <string name="folders_title">Dossiers (%1$d)</string>
+    <string name="select_all">Tout</string>
+    <string name="select_none">Aucun</string>
+    <string name="ok">OK</string>
+    <string name="selected">Sélectionné</string>
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="folder_name">Nom du dossier</string>
+    <string name="create">Créer</string>
+    <string name="recent_folders">Récents</string>
+    <string name="all_folders">Tous les dossiers</string>
+    <string name="error_name_empty">Nom vide</string>
+    <string name="error_name_slash">Caractère / interdit</string>
+    <string name="error_name_exists">Ce dossier existe déjà</string>
+
+    <!-- Actions -->
+    <string name="share">Partager</string>
+    <string name="crop">Rogner</string>
+    <string name="info">Infos</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="sound_on">Couper le son</string>
+    <string name="sound_off">Activer le son</string>
+    <string name="info_name">Nom</string>
+    <string name="info_date">Date</string>
+    <string name="info_size">Taille</string>
+    <string name="info_size_value">%1$.1f Mo</string>
+    <string name="info_dimensions">Dimensions</string>
+    <string name="info_folder">Dossier</string>
+    <string name="video">Vidéo</string>
+    <string name="video_unreadable">Vidéo illisible</string>
+
+    <!-- Favoris -->
+    <string name="no_favorites">Aucun favori. Double-tape un média dans Random.</string>
+
+    <!-- Diaporama -->
+    <string name="slide_source">Source</string>
+    <string name="slide_source_folders">Dossiers sélectionnés dans Random</string>
+    <string name="slide_source_favorites">Favoris</string>
+    <string name="slide_type">Type</string>
+    <string name="slide_type_photos">Photos</string>
+    <string name="slide_type_videos">Vidéos</string>
+    <string name="slide_type_both">Les deux</string>
+    <string name="slide_order">Ordre</string>
+    <string name="slide_order_random">Aléatoire</string>
+    <string name="slide_order_chrono">Chronologique</string>
+    <string name="slide_photo_duration">Durée par photo</string>
+    <string name="seconds">%1$d s</string>
+    <string name="slide_videos">Vidéos</string>
+    <string name="slide_videos_full">En entier</string>
+    <string name="slide_videos_cut">Coupées à %1$d s</string>
+    <string name="slide_length">Longueur</string>
+    <string name="slide_loop">En boucle</string>
+    <string name="slide_count">%1$d médias</string>
+    <string name="slide_minutes">%1$d min</string>
+    <string name="slide_transition">Transition</string>
+    <string name="slide_fade">Fondu</string>
+    <string name="slide_none">Aucune</string>
+    <string name="slide_empty">Aucun média à montrer avec ces réglages.</string>
+    <string name="slide_start">Lancer</string>
+    <string name="previous">Précédent</string>
+    <string name="resume">Reprendre</string>
+    <string name="next">Suivant</string>
+    <string name="quit">Quitter</string>
+
+    <!-- Rognage -->
+    <string name="crop_free">Libre</string>
+    <string name="cancel">Annuler</string>
+    <string name="save_copy">Enregistrer une copie</string>
+    <string name="crop_saved">Copie enregistrée</string>
+    <string name="crop_failed">Rognage impossible</string>
+
+    <!-- Paramètres -->
+    <string name="settings_title">Paramètres</string>
+    <string name="close">Fermer</string>
+    <string name="setting_theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="setting_language">Langue</string>
+    <string name="language_system">Système</string>
+    <string name="setting_navigation">Navigation (Random et diaporama)</string>
+    <string name="nav_swipe">Glisser</string>
+    <string name="nav_edge_tap">Toucher un bord</string>
+    <string name="setting_immersive">Mode immersif : masquer l\'interface sur un média seul (toucher le centre pour l\'afficher)</string>
+    <string name="setting_sensitivity">Sensibilité des swipes</string>
+    <string name="sensitivity_low">Faible</string>
+    <string name="sensitivity_normal">Normale</string>
+    <string name="sensitivity_high">Forte</string>
+    <string name="setting_invert">Inverser haut et bas (haut = corbeille, bas = déplacer)</string>
+    <string name="setting_sound">Son des vidéos activé par défaut</string>
+    <string name="setting_undo">Durée du bouton « Annuler »</string>
+    <string name="setting_reshuffle">Remélanger le paquet Random</string>
+    <string name="reshuffle_title">Remélanger le paquet ?</string>
+    <string name="reshuffle_text">Tous les médias redeviennent « à voir », dans un nouvel ordre.</string>
+</resources>

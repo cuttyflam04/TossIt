@@ -1,0 +1,109 @@
+package app.tossit.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import app.tossit.deck.ShuffleDeck
+import app.tossit.slideshow.SlideshowConfig
+import app.tossit.slideshow.slideshowConfigFromJson
+import app.tossit.slideshow.toJson
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore("settings")
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Types de médias montrés dans Random. */
+enum class MediaFilter { ALL, PHOTOS, VIDEOS }
+
+/** Suivant/précédent : en glissant à gauche/droite, ou en touchant le tiers droit/gauche de l'écran. */
+enum class NavMode { SWIPE, EDGE_TAP }
+
+class SettingsStore(context: Context) {
+    private val store = context.applicationContext.dataStore
+
+    private object Keys {
+        val theme = stringPreferencesKey("theme")
+        val swipeThreshold = floatPreferencesKey("swipe_threshold")
+        val invertGestures = booleanPreferencesKey("invert_gestures")
+        val videoSoundOn = booleanPreferencesKey("video_sound_on")
+        val undoSeconds = intPreferencesKey("undo_seconds")
+        val selectedFolders = stringSetPreferencesKey("selected_folders")
+        val recentFolders = stringPreferencesKey("recent_folders")
+        val slideshow = stringPreferencesKey("slideshow")
+        val navMode = stringPreferencesKey("nav_mode")
+        val mediaFilter = stringPreferencesKey("media_filter")
+        val immersive = booleanPreferencesKey("immersive")
+        val randomGridMode = booleanPreferencesKey("random_grid_mode")
+        fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
+        val deckOrder = stringPreferencesKey("deck_order")
+        val deckPosition = intPreferencesKey("deck_position")
+    }
+
+    val theme: Flow<ThemeMode> = store.data.map { p -> p[Keys.theme]?.let(ThemeMode::valueOf) ?: ThemeMode.SYSTEM }
+    val swipeThreshold: Flow<Float> = store.data.map { it[Keys.swipeThreshold] ?: 0.25f }
+    val invertGestures: Flow<Boolean> = store.data.map { it[Keys.invertGestures] ?: false }
+    val videoSoundOn: Flow<Boolean> = store.data.map { it[Keys.videoSoundOn] ?: false }
+    val undoSeconds: Flow<Int> = store.data.map { it[Keys.undoSeconds] ?: 5 }
+    val selectedFolders: Flow<Set<String>> = store.data.map { it[Keys.selectedFolders] ?: emptySet() }
+    val recentFolders: Flow<List<String>> = store.data.map { p ->
+        p[Keys.recentFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+    }
+
+    val navMode: Flow<NavMode> = store.data.map { p -> p[Keys.navMode]?.let(NavMode::valueOf) ?: NavMode.SWIPE }
+    suspend fun setNavMode(value: NavMode) = set(Keys.navMode, value.name)
+
+    val mediaFilter: Flow<MediaFilter> = store.data.map { p -> p[Keys.mediaFilter]?.let(MediaFilter::valueOf) ?: MediaFilter.ALL }
+    suspend fun setMediaFilter(value: MediaFilter) = set(Keys.mediaFilter, value.name)
+    val immersive: Flow<Boolean> = store.data.map { it[Keys.immersive] ?: true }
+    suspend fun setImmersive(value: Boolean) = set(Keys.immersive, value)
+
+    /** Colonnes d'une grille ([key] = "random", "favorites" ou "folders"), 4 par défaut. */
+    fun gridColumns(key: String): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: 4 }
+    suspend fun setGridColumns(key: String, columns: Int) = set(Keys.gridColumns(key), columns)
+    val randomGridMode: Flow<Boolean> = store.data.map { it[Keys.randomGridMode] ?: false }
+    suspend fun setRandomGridMode(value: Boolean) = set(Keys.randomGridMode, value)
+
+    val slideshowConfig: Flow<SlideshowConfig> = store.data.map { slideshowConfigFromJson(it[Keys.slideshow]) }
+    suspend fun setSlideshowConfig(value: SlideshowConfig) = set(Keys.slideshow, value.toJson())
+
+    // ponytail: l'ordre complet est réécrit à chaque sauvegarde (~100 Ko pour 10 000 médias), suffisant ici.
+    val deckState: Flow<ShuffleDeck?> = store.data.map { p ->
+        p[Keys.deckOrder]?.let { order ->
+            ShuffleDeck(order.split(',').filter { it.isNotEmpty() }.map(String::toLong), p[Keys.deckPosition] ?: 0)
+        }
+    }
+
+    suspend fun setTheme(value: ThemeMode) = set(Keys.theme, value.name)
+    suspend fun setSwipeThreshold(value: Float) = set(Keys.swipeThreshold, value)
+    suspend fun setInvertGestures(value: Boolean) = set(Keys.invertGestures, value)
+    suspend fun setVideoSoundOn(value: Boolean) = set(Keys.videoSoundOn, value)
+    suspend fun setUndoSeconds(value: Int) = set(Keys.undoSeconds, value)
+    suspend fun setSelectedFolders(value: Set<String>) = set(Keys.selectedFolders, value)
+
+    /** Place le dossier en tête des récents, 5 au maximum. */
+    suspend fun addRecentFolder(path: String) {
+        store.edit { p ->
+            val recent = p[Keys.recentFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+            p[Keys.recentFolders] = (listOf(path) + (recent - path)).take(5).joinToString("\n")
+        }
+    }
+
+    suspend fun saveDeck(deck: ShuffleDeck) {
+        store.edit {
+            it[Keys.deckOrder] = deck.order.joinToString(",")
+            it[Keys.deckPosition] = deck.position
+        }
+    }
+
+    private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
+        store.edit { it[key] = value }
+    }
+}
