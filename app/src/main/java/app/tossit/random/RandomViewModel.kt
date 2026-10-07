@@ -110,11 +110,8 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
                         folderColumns = settings.gridColumns(FOLDERS_KEY).first(),
                     )
                 }
-                val saved = settings.deckState.first()
-                if (saved == null) reshuffleDeck() else {
-                    deck = saved
-                    syncWithMediaStore()
-                }
+                settings.forgetSavedDeck()
+                reshuffleDeck() // nouveau tirage à chaque ouverture (et à chaque retour : voir MainActivity.onRestart)
             }
             repo.changes.collect {
                 mutex.withLock {
@@ -217,6 +214,14 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
     fun messageShown() = _state.update { it.copy(message = null) }
 
     fun reshuffle() = act { reshuffleDeck() }
+
+    /**
+     * Nouveau tirage au retour dans l'app. Sauf si le panneau de déplacement est ouvert : le média soulevé
+     * changerait sous le doigt, et le dossier choisi viserait un autre média.
+     */
+    fun reshuffleOnReturn() {
+        if (!_state.value.picking) reshuffle()
+    }
     fun toggleFolder(path: String) = act {
         val s = _state.value.selected
         setSelection(if (path in s) s - path else s + path)
@@ -304,7 +309,6 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
             item = repo.item(id)
             if (item == null) deck.remove(id) // supprimé ailleurs : on passe au suivant
         }
-        settings.saveDeck(deck)
         val upcoming = deck.order.drop(deck.position).mapNotNull(itemsById::get)
         _state.update { it.copy(loading = false, current = item, upcoming = upcoming) }
     }

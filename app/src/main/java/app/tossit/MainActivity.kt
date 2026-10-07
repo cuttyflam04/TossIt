@@ -3,6 +3,7 @@ package app.tossit
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
 import app.tossit.media.installImageLoader
 import app.tossit.random.RandomScreen
+import app.tossit.random.RandomViewModel
 import app.tossit.settings.SettingsScreen
 import app.tossit.slideshow.Slideshow
 import app.tossit.slideshow.SlideshowPlayer
@@ -30,6 +32,16 @@ import app.tossit.ui.hasReadAccess
 
 class MainActivity : ComponentActivity() {
     private var hasAccess by mutableStateOf(false)
+    private val randomVm: RandomViewModel by viewModels() // même instance que l'onglet Random
+
+    /**
+     * Retour dans l'app après l'avoir quittée, même brièvement : nouveau tirage du paquet Random.
+     * onRestart n'est pas appelé quand l'écran est seulement recréé (rotation, thème, langue).
+     */
+    override fun onRestart() {
+        super.onRestart()
+        if (hasAccess) randomVm.reshuffleOnReturn()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

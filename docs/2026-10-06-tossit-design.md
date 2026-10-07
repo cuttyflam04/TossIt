@@ -150,7 +150,7 @@ Deux modules de logique et des écrans.
    - `insertNew(ids)` : insère au hasard dans la partie pas encore vue ;
    - `reshuffle()` ;
    - `bringToFront(id)` : place un média pas encore vu à la position courante (ouverture depuis la grille), sans toucher à l'ordre des autres ;
-   - son état (ordre + position + sélection de dossiers) est sauvegardé dans DataStore.
+   - le paquet n'est **pas** sauvegardé : il est remélangé à chaque ouverture et à chaque retour dans l'app, même bref (décision du 2026-10-07, pour garder l'effet surprise). Seuls la sélection de dossiers, le filtre de type et les réglages sont mémorisés. Exception : pas de remélange si le panneau de déplacement est ouvert.
 3. **Écrans Compose** : chacun a un `ViewModel` qui lit ces deux modules. Aucun écran n'accède directement à MediaStore.
 
 **Flux d'un swipe vers le haut** :

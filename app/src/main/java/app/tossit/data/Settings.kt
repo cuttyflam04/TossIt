@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import app.tossit.deck.ShuffleDeck
 import app.tossit.slideshow.SlideshowConfig
 import app.tossit.slideshow.slideshowConfigFromJson
 import app.tossit.slideshow.toJson
@@ -44,7 +43,7 @@ class SettingsStore(context: Context) {
         val tiltSwipe = booleanPreferencesKey("tilt_swipe")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
-        val deckOrder = stringPreferencesKey("deck_order")
+        val deckOrder = stringPreferencesKey("deck_order") // anciennes versions, effacé au démarrage
         val deckPosition = intPreferencesKey("deck_position")
     }
 
@@ -79,13 +78,6 @@ class SettingsStore(context: Context) {
     val slideshowConfig: Flow<SlideshowConfig> = store.data.map { slideshowConfigFromJson(it[Keys.slideshow]) }
     suspend fun setSlideshowConfig(value: SlideshowConfig) = set(Keys.slideshow, value.toJson())
 
-    // ponytail: l'ordre complet est réécrit à chaque sauvegarde (~100 Ko pour 10 000 médias), suffisant ici.
-    val deckState: Flow<ShuffleDeck?> = store.data.map { p ->
-        p[Keys.deckOrder]?.let { order ->
-            ShuffleDeck(order.split(',').filter { it.isNotEmpty() }.map(String::toLong), p[Keys.deckPosition] ?: 0)
-        }
-    }
-
     suspend fun setTheme(value: ThemeMode) = set(Keys.theme, value.name)
     suspend fun setSwipeThreshold(value: Float) = set(Keys.swipeThreshold, value)
     suspend fun setInvertGestures(value: Boolean) = set(Keys.invertGestures, value)
@@ -101,10 +93,14 @@ class SettingsStore(context: Context) {
         }
     }
 
-    suspend fun saveDeck(deck: ShuffleDeck) {
+    /**
+     * Le paquet Random n'est plus sauvegardé (il est remélangé à chaque retour dans l'app). Efface l'ancien
+     * paquet enregistré par les versions précédentes : DataStore relit tout le fichier à chaque lecture.
+     */
+    suspend fun forgetSavedDeck() {
         store.edit {
-            it[Keys.deckOrder] = deck.order.joinToString(",")
-            it[Keys.deckPosition] = deck.position
+            it.remove(Keys.deckOrder)
+            it.remove(Keys.deckPosition)
         }
     }
 
