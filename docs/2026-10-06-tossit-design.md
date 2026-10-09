@@ -213,3 +213,18 @@ Deux modules de logique et des écrans.
 6. Rognage.
 7. Paramètres + polissage (étape Impeccable).
 
+
+## 12. Version 1.1 (décidée le 2026-10-09)
+
+- **Remélange au retour** : comme avant, sauf au retour d'un partage lancé depuis TossIt (le paquet en cours est gardé).
+- **Rognage** : si le dossier de l'original refuse l'écriture (ex. `Android/media/…` de WhatsApp), la copie va dans `Pictures/TossIt/` et un message le dit.
+- **Annuler un déplacement** : message « Déplacé vers *dossier* » avec Annuler (durée du réglage Annuler) ; le média revient dans son dossier et à sa place dans le paquet.
+- **Zoom** sur une image en plein écran (Random, Favoris) : pincer jusqu'à ×5, glisser pour se déplacer. Swipes de tri désactivés tant que l'image est zoomée. Le double-tap reste le favori.
+- **Barre de lecture** des vidéos (position, durée, glisser pour chercher), visible avec les commandes.
+- **Bouton volume +** du téléphone : active le son de la vidéo. Focus audio : une vidéo avec son met en pause la musique des autres apps.
+- **Ruban du dossier d'origine** en haut du média, visible même en immersif ; réglage pour le masquer.
+- **Dossiers épinglés** (appui long sur un dossier) à la place des récents, en tête et figés, dans la grille de déplacement et dans la grille de choix. La grille de déplacement n'affiche plus les dossiers qui refusent le type du média.
+- **Toucher l'onglet déjà ouvert** : Random remélange (le bouton Remélanger quitte les Paramètres) ; Slideshow lance le diaporama ; Favoris ouvre un favori au hasard, ou revient à la grille depuis le visionneur.
+- **Rognage intelligent** (essai) : bouton « Détecter » qui place le cadre sur l'image contenue dans une capture d'écran, par une détection simple sans bibliothèque. Gardé seulement s'il est fiable.
+- **Widget** d'écran d'accueil : une photo au hasard parmi les favoris (à défaut, les dossiers sélectionnés), qui change toutes les heures et au toucher d'une flèche ; toucher la photo l'ouvre dans TossIt. Sans bibliothèque (RemoteViews).
+- **Version** : versionName 1.1, versionCode 2.
