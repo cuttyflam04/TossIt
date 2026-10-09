@@ -58,6 +58,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val undoSeconds = store.undoSeconds.state(5)
     val immersive = store.immersive.state(true)
     val tiltSwipe = store.tiltSwipe.state(true)
+    val showRibbon = store.showFolderRibbon.state(true)
 
     /** Lance une écriture de réglage ; elle s'applique dès que DataStore l'a enregistrée. */
     fun save(block: suspend SettingsStore.() -> Unit) {
@@ -80,6 +81,7 @@ fun SettingsScreen(
     val undo by vm.undoSeconds.collectAsStateWithLifecycle()
     val immersive by vm.immersive.collectAsStateWithLifecycle()
     val tilt by vm.tiltSwipe.collectAsStateWithLifecycle()
+    val ribbon by vm.showRibbon.collectAsStateWithLifecycle()
     var confirmReshuffle by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
@@ -122,6 +124,7 @@ fun SettingsScreen(
             navMode,
         ) { vm.save { setNavMode(it) } }
         SwitchRow(stringResource(R.string.setting_immersive), immersive) { vm.save { setImmersive(it) } }
+        SwitchRow(stringResource(R.string.setting_folder_ribbon), ribbon) { vm.save { setShowFolderRibbon(it) } }
         Choices(
             stringResource(R.string.setting_swipe_animation),
             listOf(stringResource(R.string.swipe_tilted) to true, stringResource(R.string.swipe_simple) to false),

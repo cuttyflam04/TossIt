@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import app.tossit.data.ImageGeometry
 import app.tossit.data.MediaItem
 import app.tossit.data.MediaRepository
+import app.tossit.data.SettingsStore
+import kotlinx.coroutines.flow.first
 import app.tossit.media.mediaRequest
 import androidx.compose.ui.res.stringResource
 import app.tossit.R
@@ -51,6 +53,7 @@ private val RATIOS = listOf("1:1" to 1f, "4:3" to 4f / 3f, "16:9" to 16f / 9f) /
 fun CropScreen(item: MediaItem, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val repo = remember { MediaRepository(context) }
+    val settings = remember { SettingsStore(context) }
     val latestOnDone by rememberUpdatedState(onDone)
     val geometry by produceState<ImageGeometry?>(null, item.id) {
         value = repo.geometry(item)
@@ -97,7 +100,13 @@ fun CropScreen(item: MediaItem, onDone: () -> Unit, modifier: Modifier = Modifie
                         val message = when (savedIn) {
                             null -> context.getString(R.string.crop_failed)
                             item.relativePath -> context.getString(R.string.crop_saved)
-                            else -> context.getString(R.string.crop_saved_in, savedIn.trimEnd('/'))
+                            // Hors DCIM/Pictures : explication la première fois seulement.
+                            else -> if (settings.cropFallbackExplained.first()) {
+                                context.getString(R.string.crop_saved)
+                            } else {
+                                settings.setCropFallbackExplained()
+                                context.getString(R.string.crop_saved_in, savedIn.trimEnd('/'))
+                            }
                         }
                         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         saving = false

@@ -121,6 +121,7 @@
     <string name="nav_swipe">Swipe</string>
     <string name="nav_edge_tap">Tap an edge</string>
     <string name="setting_immersive">Immersive mode: hide the interface when viewing one item (tap the center to show it)</string>
+    <string name="setting_folder_ribbon">Show the source folder on the media</string>
     <string name="setting_swipe_animation">Swipe animation</string>
     <string name="swipe_tilted">Tilted</string>
     <string name="swipe_simple">Simple (no tilt)</string>

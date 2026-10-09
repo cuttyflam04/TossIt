@@ -1,6 +1,26 @@
 package app.tossit.media
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -85,6 +105,9 @@ fun MediaView(
     loop: Boolean = true,
     paused: Boolean = false,
     onEnded: () -> Unit = {},
+    onZoomChange: (zoomed: Boolean) -> Unit = {},
+    showControls: Boolean = false, // barre de lecture des vidéos
+    onSoundOn: (() -> Unit)? = null, // bouton volume + : le son passe à « activé »
 ) {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
@@ -95,6 +118,15 @@ fun MediaView(
     val latestOnEnded by rememberUpdatedState(onEnded)
     val latestOnTap by rememberUpdatedState(onTap)
     val latestOnToggleSound by rememberUpdatedState(onToggleSound)
+    val latestOnSoundOn by rememberUpdatedState(onSoundOn)
+    val latestIsVideo by rememberUpdatedState(item.isVideo)
+
+    // Bouton volume + du téléphone (voir MainActivity.dispatchKeyEvent) : active le son de la vidéo.
+    LaunchedEffect(Unit) {
+        snapshotFlow { VolumeKeys.presses }.drop(1).collect {
+            if (latestIsVideo) latestOnSoundOn?.invoke() ?: run { sound = true }
+        }
+    }
 
     DisposableEffect(player) {
         player.addListener(object : Player.Listener {
@@ -123,7 +155,11 @@ fun MediaView(
             player.stop()
         }
     }
-    LaunchedEffect(sound) { player.volume = if (sound) 1f else 0f }
+    LaunchedEffect(sound) {
+        player.volume = if (sound) 1f else 0f
+        // Avec le son, la musique des autres apps se met en pause ; muette, la vidéo ne la dérange pas.
+        player.setAudioAttributes(MEDIA_AUDIO, sound)
+    }
     LaunchedEffect(loop) { player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
     LifecycleStartEffect(player, paused) {
         player.playWhenReady = !paused
@@ -140,12 +176,7 @@ fun MediaView(
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
         if (!item.isVideo) {
-            AsyncImage(
-                model = mediaRequest(context, item),
-                contentDescription = item.name,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            ZoomableImage(item, onZoomChange)
             return@Box
         }
         if (!failed) {
@@ -178,6 +209,7 @@ fun MediaView(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        if (showControls && !failed) VideoSeekBar(player, Modifier.align(Alignment.BottomCenter))
         if (failed) {
             Icon(
                 TossItIcons.Warning,
@@ -186,5 +218,106 @@ fun MediaView(
                 modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(16.dp).size(40.dp),
             )
         }
+    }
+}
+
+private val MEDIA_AUDIO = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
+
+/** Appuis sur le bouton volume + (compteur), publiés par MainActivity. */
+object VolumeKeys {
+    var presses by mutableIntStateOf(0)
+}
+
+/**
+ * Pincer pour zoomer (×1 à ×5), glisser pour se déplacer dans l'image zoomée. Tant qu'elle est zoomée, les
+ * gestes sont pris ici (les swipes de tri ne les voient pas) ; à ×1, un seul doigt passe au parent.
+ */
+@Composable
+private fun ZoomableImage(item: MediaItem, onZoomChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var scale by remember(item.id) { mutableFloatStateOf(1f) }
+    var pan by remember(item.id) { mutableStateOf(Offset.Zero) }
+    val latestOnZoomChange by rememberUpdatedState(onZoomChange)
+    LaunchedEffect(item.id) { latestOnZoomChange(false) }
+    AsyncImage(
+        model = mediaRequest(context, item),
+        contentDescription = item.name,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(item.id) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        if (event.changes.count { it.pressed } >= 2 || scale > 1f) {
+                            val wasZoomed = scale > 1f
+                            val next = (scale * event.calculateZoom()).coerceIn(1f, 5f)
+                            scale = if (next < 1.02f) 1f else next
+                            val maxX = (scale - 1) * size.width / 2
+                            val maxY = (scale - 1) * size.height / 2
+                            val moved = pan + event.calculatePan()
+                            pan = Offset(moved.x.coerceIn(-maxX, maxX), moved.y.coerceIn(-maxY, maxY))
+                            if (wasZoomed != scale > 1f) latestOnZoomChange(scale > 1f)
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = pan.x
+                translationY = pan.y
+            },
+    )
+}
+
+/** Position, durée et curseur pour chercher dans la vidéo. */
+@Composable
+private fun VideoSeekBar(player: ExoPlayer, modifier: Modifier = Modifier) {
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(player) {
+        while (true) {
+            if (dragging == null) {
+                position = player.currentPosition
+                duration = player.duration.coerceAtLeast(0L)
+            }
+            delay(200)
+        }
+    }
+    Row(
+        modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(formatTime(dragging?.toLong() ?: position), color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Slider(
+            value = dragging ?: position.toFloat(),
+            onValueChange = { dragging = it },
+            onValueChangeFinished = {
+                dragging?.let { player.seekTo(it.toLong()) }
+                dragging = null
+            },
+            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
+        Text(formatTime(duration), color = Color.White, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+private fun formatTime(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
+
+/** Repère du dossier d'origine, en haut du média. */
+@Composable
+fun FolderRibbon(relativePath: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(TossItIcons.Folder, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.size(6.dp))
+        Text(relativePath.trimEnd('/').substringAfterLast('/'), color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }

@@ -1,6 +1,7 @@
 package app.tossit
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -17,6 +18,7 @@ import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
 import app.tossit.media.ShareReturn
+import app.tossit.media.VolumeKeys
 import app.tossit.media.installImageLoader
 import app.tossit.random.RandomScreen
 import app.tossit.random.RandomViewModel
@@ -48,6 +50,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ShareReturn.consume()
+    }
+
+    /** Volume + : le son de la vidéo affichée s'active (l'appui garde son effet normal sur le volume). */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP && event.action == KeyEvent.ACTION_DOWN) VolumeKeys.presses++
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

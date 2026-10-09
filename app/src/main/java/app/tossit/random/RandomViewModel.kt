@@ -62,6 +62,7 @@ data class RandomUiState(
     val filter: MediaFilter = MediaFilter.ALL,
     val immersive: Boolean = true,
     val tiltSwipe: Boolean = true,
+    val showFolderRibbon: Boolean = true,
     val upcoming: List<MediaItem> = emptyList(), // paquet à partir du média courant, pour la grille
 )
 
@@ -73,6 +74,7 @@ private data class RandomPrefs(
     val navMode: NavMode,
     val immersive: Boolean,
     val tiltSwipe: Boolean,
+    val showFolderRibbon: Boolean,
 )
 
 private const val GRID_KEY = "random"
@@ -93,14 +95,15 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             combine<Any, RandomPrefs>(
                 settings.videoSoundOn, settings.swipeThreshold, settings.invertGestures,
-                settings.undoSeconds, settings.navMode, settings.immersive, settings.tiltSwipe,
+                settings.undoSeconds, settings.navMode, settings.immersive, settings.tiltSwipe, settings.showFolderRibbon,
             ) { v ->
-                RandomPrefs(v[0] as Boolean, v[1] as Float, v[2] as Boolean, v[3] as Int, v[4] as NavMode, v[5] as Boolean, v[6] as Boolean)
+                RandomPrefs(v[0] as Boolean, v[1] as Float, v[2] as Boolean, v[3] as Int, v[4] as NavMode, v[5] as Boolean, v[6] as Boolean, v[7] as Boolean)
             }.collect { p ->
                 _state.update {
                     it.copy(
                         soundOn = p.soundOn, swipeThreshold = p.threshold, invertGestures = p.inverted,
                         undoSeconds = p.undoSeconds, navMode = p.navMode, immersive = p.immersive, tiltSwipe = p.tiltSwipe,
+                        showFolderRibbon = p.showFolderRibbon,
                     )
                 }
             }

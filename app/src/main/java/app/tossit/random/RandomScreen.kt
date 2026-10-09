@@ -49,6 +49,7 @@ import app.tossit.data.MediaItem
 import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.NavMode
 import app.tossit.media.ActionsBar
+import app.tossit.media.FolderRibbon
 import app.tossit.media.HeartBurst
 import app.tossit.media.InfoSheet
 import app.tossit.media.MediaThumbnail
@@ -170,6 +171,7 @@ fun RandomContent(
     val controlsVisible = !immersive || showControls
     HideChrome(!controlsVisible)
     var sound by remember(current?.id, state.soundOn) { mutableStateOf(state.soundOn) }
+    var zoomed by remember(current?.id) { mutableStateOf(false) } // image zoomée : swipes de tri suspendus
     // Pré-charge les médias suivants : après un swipe, le prochain s'affiche sans temps blanc.
     val context = LocalContext.current
     LaunchedEffect(current?.id) { prefetch(context, state.upcoming.drop(1).take(3)) }
@@ -188,7 +190,7 @@ fun RandomContent(
                 else -> SwipeableMedia(
                     threshold = state.swipeThreshold,
                     inverted = state.invertGestures,
-                    enabled = !state.busy,
+                    enabled = !state.busy && !zoomed,
                     itemKey = current.id,
                     settled = state.settled,
                     flyAway = state.flying,
@@ -208,8 +210,14 @@ fun RandomContent(
                             tapAt(x) || immersive.also { if (it) showControls = !showControls }
                         },
                         onToggleSound = { sound = !sound },
+                        onZoomChange = { zoomed = it },
+                        showControls = controlsVisible,
+                        onSoundOn = { sound = true },
                     )
                 }
+            }
+            if (state.showFolderRibbon && current != null && !state.gridMode) {
+                FolderRibbon(current.relativePath, Modifier.align(Alignment.TopStart).padding(12.dp))
             }
             HeartBurst(trigger = state.heart, favorite = current?.isFavorite == true)
         }

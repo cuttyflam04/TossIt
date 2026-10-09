@@ -41,6 +41,8 @@ class SettingsStore(context: Context) {
         val mediaFilter = stringPreferencesKey("media_filter")
         val immersive = booleanPreferencesKey("immersive")
         val tiltSwipe = booleanPreferencesKey("tilt_swipe")
+        val showFolderRibbon = booleanPreferencesKey("show_folder_ribbon")
+        val cropFallbackExplained = booleanPreferencesKey("crop_fallback_explained")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
         val deckOrder = stringPreferencesKey("deck_order") // anciennes versions, effacé au démarrage
@@ -68,6 +70,14 @@ class SettingsStore(context: Context) {
     /** Animation des swipes : inclinée (true, défaut) ou simple, en ligne droite. */
     val tiltSwipe: Flow<Boolean> = store.data.map { it[Keys.tiltSwipe] ?: true }
     suspend fun setTiltSwipe(value: Boolean) = set(Keys.tiltSwipe, value)
+
+    /** Ruban du dossier d'origine en haut du média (défaut : affiché). */
+    val showFolderRibbon: Flow<Boolean> = store.data.map { it[Keys.showFolderRibbon] ?: true }
+    suspend fun setShowFolderRibbon(value: Boolean) = set(Keys.showFolderRibbon, value)
+
+    /** Le long message du rognage hors DCIM/Pictures n'est montré qu'une fois. */
+    val cropFallbackExplained: Flow<Boolean> = store.data.map { it[Keys.cropFallbackExplained] ?: false }
+    suspend fun setCropFallbackExplained() = set(Keys.cropFallbackExplained, true)
 
     /** Colonnes d'une grille ([key] = "random", "favorites" ou "folders"), 4 par défaut. */
     fun gridColumns(key: String): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: 4 }

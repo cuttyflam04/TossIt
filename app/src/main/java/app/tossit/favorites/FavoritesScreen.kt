@@ -37,6 +37,7 @@ import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.RequestRunner
 import app.tossit.data.SettingsStore
 import app.tossit.media.ActionsBar
+import app.tossit.media.FolderRibbon
 import app.tossit.media.HeartBurst
 import app.tossit.media.InfoSheet
 import app.tossit.media.MediaThumbnail
@@ -69,6 +70,7 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
     val tilt: StateFlow<Boolean> = settings.tiltSwipe.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val navMode: StateFlow<NavMode> = settings.navMode.stateIn(viewModelScope, SharingStarted.Eagerly, NavMode.SWIPE)
     val threshold: StateFlow<Float> = settings.swipeThreshold.stateIn(viewModelScope, SharingStarted.Eagerly, 0.25f)
+    val showRibbon: StateFlow<Boolean> = settings.showFolderRibbon.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setColumns(n: Int) {
         viewModelScope.launch { settings.setGridColumns(GRID_KEY, n) }
@@ -107,6 +109,7 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
     val tilt by vm.tilt.collectAsStateWithLifecycle()
     val navMode by vm.navMode.collectAsStateWithLifecycle()
     val threshold by vm.threshold.collectAsStateWithLifecycle()
+    val showRibbon by vm.showRibbon.collectAsStateWithLifecycle()
     var opened by rememberSaveable { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     val list = items
@@ -125,6 +128,7 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
                 tilt = tilt,
                 edgeTap = navMode == NavMode.EDGE_TAP,
                 threshold = threshold,
+                showRibbon = showRibbon,
                 modifier = modifier,
             )
         }
@@ -153,6 +157,7 @@ fun FullscreenViewer(
     tilt: Boolean,
     edgeTap: Boolean,
     threshold: Float,
+    showRibbon: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var index by remember { mutableIntStateOf(start) }
@@ -168,6 +173,7 @@ fun FullscreenViewer(
     val controlsVisible = !immersive || showControls
     HideChrome(!controlsVisible)
     var sound by remember(item.id) { mutableStateOf(false) }
+    var zoomed by remember(item.id) { mutableStateOf(false) }
     var settled by remember { mutableIntStateOf(0) } // au premier ou dernier favori : retour en place
     val toggle = {
         heart++
@@ -182,7 +188,7 @@ fun FullscreenViewer(
             SwipeableMedia(
                 threshold = threshold,
                 inverted = false,
-                enabled = true,
+                enabled = !zoomed,
                 itemKey = item.id,
                 settled = settled,
                 flyAway = false,
@@ -207,8 +213,12 @@ fun FullscreenViewer(
                     onDoubleTap = toggle,
                     onTap = { x -> tapAt(x) || immersive.also { if (it) showControls = !showControls } },
                     onToggleSound = { sound = !sound },
+                    onZoomChange = { zoomed = it },
+                    showControls = controlsVisible,
+                    onSoundOn = { sound = true },
                 )
             }
+            if (showRibbon) FolderRibbon(item.relativePath, Modifier.align(Alignment.TopStart).padding(12.dp))
             HeartBurst(trigger = heart, favorite = !item.isFavorite)
         }
         if (controlsVisible) {
