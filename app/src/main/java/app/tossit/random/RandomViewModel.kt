@@ -27,8 +27,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
-/** Média mis à la corbeille, restaurable à son ancien index dans le paquet. */
-data class Undo(val item: MediaItem, val index: Int)
+/** Dernière action annulable : le média revient à son ancien index dans le paquet. */
+sealed interface Undo {
+    val item: MediaItem
+    val index: Int
+
+    data class Trash(override val item: MediaItem, override val index: Int) : Undo
+
+    /** [from] = ancien RELATIVE_PATH, [toName] = nom du dossier de destination (pour le message). */
+    data class Move(override val item: MediaItem, override val index: Int, val from: String, val toName: String) : Undo
+}
 
 data class RandomUiState(
     val loading: Boolean = true,
@@ -158,8 +166,9 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
             repo.move(item, path, run).also { animation.await() }
         }
         if (moved) {
-            deck.remove(item.id)
+            val index = deck.remove(item.id)
             settings.addRecentFolder(path)
+            _state.update { it.copy(undo = Undo.Move(item, index, item.relativePath, path.trimEnd('/').substringAfterLast('/'))) }
             showCurrent()
         } else {
             _state.update { it.copy(message = R.string.move_failed) }
@@ -170,7 +179,13 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
     fun undo(run: RequestRunner) = act {
         val undo = _state.value.undo ?: return@act
         _state.update { it.copy(undo = null) }
-        if (request { run(repo.trashRequest(listOf(undo.item), false)) }) {
+        val restored = when (undo) {
+            is Undo.Trash -> request { run(repo.trashRequest(listOf(undo.item), false)) }
+            is Undo.Move -> repo.move(undo.item, undo.from, run)
+        }
+        if (restored) {
+            // La synchro a pu remettre le média dans le paquet entre-temps : on l'en retire avant de le replacer.
+            deck.remove(undo.item.id)
             deck.reinsert(undo.item.id, undo.index)
             showCurrent()
         } else {
@@ -247,7 +262,7 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
         val item = _state.value.current ?: return
         if (request { run(repo.trashRequest(listOf(item), true)) }) {
             val index = deck.remove(item.id)
-            _state.update { it.copy(undo = Undo(item, index)) }
+            _state.update { it.copy(undo = Undo.Trash(item, index)) }
             showCurrent()
         } else {
             _state.update { it.copy(message = R.string.trash_failed) }

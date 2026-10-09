@@ -25,6 +25,7 @@
     <string name="reshuffle">Remélanger</string>
     <string name="change_folders_hint">Ou change de dossiers avec le bouton Dossiers en haut.</string>
     <string name="trashed">Mis à la corbeille</string>
+    <string name="moved_to">Déplacé vers %1$s</string>
     <string name="undo">Annuler</string>
     <string name="trash_failed">Impossible de supprimer</string>
     <string name="restore_failed">Restauration impossible</string>
@@ -101,6 +102,7 @@
     <string name="cancel">Annuler</string>
     <string name="save_copy">Enregistrer une copie</string>
     <string name="crop_saved">Copie enregistrée</string>
+    <string name="crop_saved_in">Copie enregistrée dans %1$s (le dossier de l\'original n\'accepte pas de nouvelles images)</string>
     <string name="crop_failed">Rognage impossible</string>
 
     <!-- Paramètres -->

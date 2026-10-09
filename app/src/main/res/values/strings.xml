@@ -28,6 +28,7 @@
     <string name="reshuffle">Reshuffle</string>
     <string name="change_folders_hint">Or change folders with the Folders button at the top.</string>
     <string name="trashed">Moved to trash</string>
+    <string name="moved_to">Moved to %1$s</string>
     <string name="undo">Undo</string>
     <string name="trash_failed">Couldn\'t delete</string>
     <string name="restore_failed">Couldn\'t restore</string>
@@ -104,6 +105,7 @@
     <string name="cancel">Cancel</string>
     <string name="save_copy">Save a copy</string>
     <string name="crop_saved">Copy saved</string>
+    <string name="crop_saved_in">Copy saved in %1$s (the original\'s folder doesn\'t accept new images)</string>
     <string name="crop_failed">Couldn\'t crop</string>
 
     <!-- Paramètres -->

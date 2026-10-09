@@ -6,11 +6,13 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
 import android.graphics.Bitmap
+import android.util.Log
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.net.Uri
+import app.tossit.crop.cropTargetPath
 import app.tossit.crop.mapCropRect
 import java.io.IOException
 import android.os.Bundle
@@ -88,21 +90,28 @@ class MediaRepository(context: Context) {
     }
 
     /**
-     * Enregistre la zone [rect] (fractions de l'image affichée) dans une copie `<nom>_crop.jpg`, même dossier,
-     * JPEG 95. L'original n'est jamais touché ; en cas d'erreur l'entrée en attente est supprimée.
+     * Enregistre la zone [rect] (fractions de l'image affichée) dans une copie `<nom>_crop.jpg`, JPEG 95, dans le
+     * dossier de l'original s'il l'accepte, sinon dans Pictures/TossIt/ (voir cropTargetPath).
+     * L'original n'est jamais touché ; en cas d'erreur l'entrée en attente est supprimée.
+     * Retourne le dossier où la copie a été enregistrée, ou null en cas d'échec.
      */
-    suspend fun saveCrop(item: MediaItem, rect: FloatArray): Boolean = withContext(Dispatchers.IO) {
-        val g = geometry(item) ?: return@withContext false
+    suspend fun saveCrop(item: MediaItem, rect: FloatArray): String? = withContext(Dispatchers.IO) {
+        val target = cropTargetPath(item.relativePath)
+        val g = geometry(item) ?: return@withContext null.also {
+            Log.w(TAG, "crop: dimensions illisibles pour ${item.relativePath}${item.name}")
+        }
         val r = mapCropRect(rect[0], rect[1], rect[2], rect[3], g.rotation, g.rawWidth, g.rawHeight)
         var copy: Uri? = null
         try {
             val values = ContentValues().apply {
                 put(FileColumns.DISPLAY_NAME, "${item.name.substringBeforeLast('.')}_crop.jpg")
                 put(FileColumns.MIME_TYPE, "image/jpeg")
-                put(FileColumns.RELATIVE_PATH, item.relativePath)
+                put(FileColumns.RELATIVE_PATH, target)
                 put(FileColumns.IS_PENDING, 1)
             }
-            copy = resolver.insert(images, values) ?: return@withContext false
+            copy = resolver.insert(images, values) ?: return@withContext null.also {
+                Log.w(TAG, "crop: insertion refusée dans $target")
+            }
             // ponytail: région décodée en pleine résolution ; inSampleSize si une région dépasse ~50 Mpx
             val region = resolver.openInputStream(item.uri)!!.use {
                 BitmapRegionDecoder.newInstance(it)!!.decodeRegion(Rect(r[0], r[1], r[2], r[3]), null)
@@ -112,10 +121,11 @@ class MediaRepository(context: Context) {
             }
             resolver.openOutputStream(copy)!!.use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
             resolver.update(copy, ContentValues().apply { put(FileColumns.IS_PENDING, 0) }, null, null)
-            true
+            target
         } catch (e: Exception) {
+            Log.w(TAG, "crop: échec pour ${item.relativePath}${item.name}", e)
             copy?.let { resolver.delete(it, null, null) }
-            false
+            null
         }
     }
 
@@ -181,6 +191,7 @@ class MediaRepository(context: Context) {
         }
 
     private companion object {
+        const val TAG = "TossIt"
         val PROJECTION = arrayOf(
             FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DISPLAY_NAME, FileColumns.RELATIVE_PATH,
             FileColumns.DATE_TAKEN, FileColumns.DATE_MODIFIED, FileColumns.SIZE, FileColumns.WIDTH,

@@ -67,12 +67,15 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
     val context = LocalContext.current
 
     val undo = state.undo
-    val trashedText = stringResource(R.string.trashed)
     val undoText = stringResource(R.string.undo)
     LaunchedEffect(undo) {
         if (undo == null) return@LaunchedEffect
         val result = withTimeoutOrNull(state.undoSeconds * 1000L) {
-            snackbar.showSnackbar(trashedText, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
+            val text = when (undo) {
+                is Undo.Trash -> context.getString(R.string.trashed)
+                is Undo.Move -> context.getString(R.string.moved_to, undo.toName)
+            }
+            snackbar.showSnackbar(text, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
         }
         if (result == SnackbarResult.ActionPerformed) vm.undo(launcher::run) else vm.undoExpired(undo)
     }

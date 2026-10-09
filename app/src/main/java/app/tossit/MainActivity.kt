@@ -16,6 +16,7 @@ import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
+import app.tossit.media.ShareReturn
 import app.tossit.media.installImageLoader
 import app.tossit.random.RandomScreen
 import app.tossit.random.RandomViewModel
@@ -40,7 +41,13 @@ class MainActivity : ComponentActivity() {
      */
     override fun onRestart() {
         super.onRestart()
-        if (hasAccess) randomVm.reshuffleOnReturn()
+        if (hasAccess && !ShareReturn.consume()) randomVm.reshuffleOnReturn() // pas après un partage
+    }
+
+    /** Partage annulé sans quitter l'app : le marqueur ne doit pas survivre jusqu'au prochain vrai retour. */
+    override fun onResume() {
+        super.onResume()
+        ShareReturn.consume()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

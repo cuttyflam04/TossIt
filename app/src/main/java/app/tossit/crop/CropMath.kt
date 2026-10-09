@@ -40,3 +40,15 @@ fun lockAspect(rect: FloatArray, ratio: Float?, imageAspect: Float): FloatArray 
     val cy = (rect[1] + rect[3]) / 2
     return floatArrayOf(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 }
+
+/** Repli quand le dossier de l'original n'accepte pas de nouvelle image. */
+const val CROP_FALLBACK_PATH = "Pictures/TossIt/"
+
+/**
+ * Dossier où enregistrer la copie rognée : celui de l'original si Android y accepte une nouvelle image
+ * (seuls DCIM/ et Pictures/ le sont : « allowed directories are [DCIM, Pictures] »), sinon [CROP_FALLBACK_PATH].
+ */
+fun cropTargetPath(originalPath: String): String {
+    val root = originalPath.substringBefore('/')
+    return if (root.equals("DCIM", ignoreCase = true) || root.equals("Pictures", ignoreCase = true)) originalPath else CROP_FALLBACK_PATH
+}

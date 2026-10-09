@@ -1,5 +1,6 @@
 package app.tossit
 
+import app.tossit.crop.cropTargetPath
 import app.tossit.crop.lockAspect
 import app.tossit.crop.mapCropRect
 import org.junit.Assert.assertArrayEquals
@@ -41,5 +42,19 @@ class CropMathTest {
     fun lockAspect_free_keeps_rect() {
         val rect = floatArrayOf(0.1f, 0.2f, 0.7f, 0.9f)
         assertArrayEquals(rect, lockAspect(rect, ratio = null, imageAspect = 4f / 3f), 0f)
+    }
+
+    // Android n'accepte une nouvelle image que dans DCIM/ ou Pictures/ (vu sur l'appareil : IllegalArgumentException).
+    @Test
+    fun cropTarget_keeps_allowed_folders() {
+        assertEquals("DCIM/Toss it Test/", cropTargetPath("DCIM/Toss it Test/"))
+        assertEquals("Pictures/Vacances/", cropTargetPath("Pictures/Vacances/"))
+    }
+
+    @Test
+    fun cropTarget_falls_back_for_other_folders() {
+        assertEquals("Pictures/TossIt/", cropTargetPath("Download/"))
+        assertEquals("Pictures/TossIt/", cropTargetPath("LocalSend/"))
+        assertEquals("Pictures/TossIt/", cropTargetPath("Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"))
     }
 }

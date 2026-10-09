@@ -72,7 +72,16 @@ private fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, 
     IconButton(onClick = onClick) { Icon(icon, contentDescription = label, tint = tint) }
 }
 
+/** Levé au lancement d'un partage : le retour dans l'app qui suit ne remélange pas Random. */
+object ShareReturn {
+    @Volatile private var pending = false
+    fun mark() { pending = true }
+    /** true une seule fois après un partage. */
+    fun consume(): Boolean = pending.also { pending = false }
+}
+
 fun shareMedia(context: Context, item: MediaItem) {
+    ShareReturn.mark()
     val send = Intent(Intent.ACTION_SEND).apply {
         type = if (item.isVideo) "video/*" else "image/*"
         putExtra(Intent.EXTRA_STREAM, item.uri)

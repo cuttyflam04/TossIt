@@ -93,10 +93,15 @@ fun CropScreen(item: MediaItem, onDone: () -> Unit, modifier: Modifier = Modifie
                 onClick = {
                     saving = true
                     scope.launch {
-                        val ok = repo.saveCrop(item, rect)
-                        Toast.makeText(context, if (ok) R.string.crop_saved else R.string.crop_failed, Toast.LENGTH_SHORT).show()
+                        val savedIn = repo.saveCrop(item, rect)
+                        val message = when (savedIn) {
+                            null -> context.getString(R.string.crop_failed)
+                            item.relativePath -> context.getString(R.string.crop_saved)
+                            else -> context.getString(R.string.crop_saved_in, savedIn.trimEnd('/'))
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         saving = false
-                        if (ok) onDone()
+                        if (savedIn != null) onDone()
                     }
                 },
                 modifier = Modifier.weight(1f),
