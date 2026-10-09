@@ -111,6 +111,7 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
             onOpenFromGrid = vm::openFromGrid,
             onFolderColumnsChange = vm::setFolderColumns,
             onFilterChange = vm::setFilter,
+            onTogglePin = vm::togglePinned,
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
@@ -134,6 +135,7 @@ fun RandomContent(
     onOpenFromGrid: (Long) -> Unit,
     onFolderColumnsChange: (Int) -> Unit,
     onFilterChange: (MediaFilter) -> Unit,
+    onTogglePin: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val current = state.current
@@ -148,6 +150,8 @@ fun RandomContent(
             onToggle = onToggleFolder,
             onSelectAll = onSelectAll,
             onSelectNone = onSelectNone,
+            pinned = state.pinned,
+            onTogglePin = onTogglePin,
             onDone = { choosingFolders = false },
             modifier = modifier,
         )
@@ -156,7 +160,9 @@ fun RandomContent(
     if (state.picking && current != null) {
         FolderSheet(
             folders = state.folders.filter { it.relativePath != current.relativePath },
-            recent = state.recent.filter { it != current.relativePath },
+            pinned = state.pinned.filter { it != current.relativePath },
+            isVideo = current.isVideo,
+            onTogglePin = onTogglePin,
             columns = state.folderColumns,
             onColumnsChange = onFolderColumnsChange,
             onPick = onPickFolder,

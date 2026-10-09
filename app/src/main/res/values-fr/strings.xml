@@ -41,7 +41,11 @@
     <string name="new_folder">Nouveau dossier</string>
     <string name="folder_name">Nom du dossier</string>
     <string name="create">Créer</string>
-    <string name="recent_folders">Récents</string>
+    <string name="pinned_folders">Épinglés</string>
+    <string name="pinned">Épinglé</string>
+    <string name="pin_hint">Appui long sur un dossier pour l\'épingler en tête.</string>
+    <string name="pause">Pause</string>
+    <string name="play">Lecture</string>
     <string name="all_folders">Tous les dossiers</string>
     <string name="error_name_empty">Nom vide</string>
     <string name="error_name_slash">Caractère / interdit</string>

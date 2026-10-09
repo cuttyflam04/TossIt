@@ -53,7 +53,7 @@ data class RandomUiState(
     @StringRes val message: Int? = null,
     val picking: Boolean = false, // panneau des dossiers ouvert
     val flying: Boolean = false, // animation d'envol pendant le déplacement
-    val recent: List<String> = emptyList(),
+    val pinned: List<String> = emptyList(), // dossiers épinglés
     val heart: Int = 0, // incrémenté à chaque favori changé, déclenche l'animation du cœur
     val gridMode: Boolean = false,
     val gridColumns: Int = 4,
@@ -108,6 +108,7 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+        viewModelScope.launch { settings.pinnedFolders.collect { p -> _state.update { it.copy(pinned = p) } } }
         viewModelScope.launch {
             mutex.withLock {
                 val selected = settings.selectedFolders.first()
@@ -148,8 +149,7 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
     private fun openFolders() {
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            val recent = settings.recentFolders.first()
-            _state.update { it.copy(picking = true, recent = recent) }
+            _state.update { it.copy(picking = true) }
         }
     }
 
@@ -170,7 +170,6 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (moved) {
             val index = deck.remove(item.id)
-            settings.addRecentFolder(path)
             _state.update { it.copy(undo = Undo.Move(item, index, item.relativePath, path.trimEnd('/').substringAfterLast('/'))) }
             showCurrent()
         } else {
@@ -232,6 +231,10 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
     fun messageShown() = _state.update { it.copy(message = null) }
 
     fun reshuffle() = act { reshuffleDeck() }
+
+    fun togglePinned(path: String) {
+        viewModelScope.launch { settings.togglePinned(path) }
+    }
 
     /**
      * Nouveau tirage au retour dans l'app. Sauf si le panneau de déplacement est ouvert : le média soulevé

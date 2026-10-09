@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,8 @@ fun FolderSelector(
     onToggle: (String) -> Unit,
     onSelectAll: () -> Unit,
     onSelectNone: () -> Unit,
+    pinned: List<String>,
+    onTogglePin: (String) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -45,9 +48,24 @@ fun FolderSelector(
             TextButton(onClick = onSelectNone) { Text(stringResource(R.string.select_none)) }
             Button(onClick = onDone) { Text(stringResource(R.string.ok)) }
         }
+        val pinnedFolders = pinned.mapNotNull { path -> folders.find { it.relativePath == path } }
+        val others = folders.filter { it.relativePath !in pinned }
         ZoomableGrid(columns = columns, onColumnsChange = onColumnsChange) {
-            items(folders, key = { it.relativePath }) { folder ->
-                FolderTile(folder, checked = folder.relativePath in selected, onClick = { onToggle(folder.relativePath) })
+            if (pinnedFolders.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.pinned_folders)) }
+                items(pinnedFolders, key = { "pinned:${it.relativePath}" }) { folder ->
+                    FolderTile(
+                        folder, checked = folder.relativePath in selected, onClick = { onToggle(folder.relativePath) },
+                        pinned = true, onLongClick = { onTogglePin(folder.relativePath) },
+                    )
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.all_folders), hint = pinnedFolders.isEmpty()) }
+            items(others, key = { it.relativePath }) { folder ->
+                FolderTile(
+                    folder, checked = folder.relativePath in selected, onClick = { onToggle(folder.relativePath) },
+                    onLongClick = { onTogglePin(folder.relativePath) },
+                )
             }
         }
     }

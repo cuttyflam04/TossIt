@@ -3,6 +3,8 @@ package app.tossit.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,14 +27,29 @@ import app.tossit.media.MediaThumbnail
 
 /** Miniature (dernier média), nom et nombre. [checked] null = pas de coche (grille de déplacement). */
 @Composable
-fun FolderTile(folder: Folder, checked: Boolean?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FolderTile(
+    folder: Folder,
+    checked: Boolean?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    pinned: Boolean = false,
+    onLongClick: (() -> Unit)? = null, // appui long : épingler / désépingler
+) {
     val accent = MaterialTheme.colorScheme.primary
-    Column(modifier.clickable(onClick = onClick).padding(bottom = 6.dp)) {
+    Column(modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(bottom = 6.dp)) {
         Box {
             MediaThumbnail(
                 folder.cover,
                 if (checked == true) Modifier.border(3.dp, accent) else Modifier,
             )
+            if (pinned) {
+                Icon(
+                    TossItIcons.Pin,
+                    contentDescription = stringResource(R.string.pinned),
+                    tint = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(4.dp).size(14.dp),
+                )
+            }
             if (checked == true) {
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).background(accent, CircleShape),

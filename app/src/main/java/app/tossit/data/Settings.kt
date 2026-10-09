@@ -35,7 +35,7 @@ class SettingsStore(context: Context) {
         val videoSoundOn = booleanPreferencesKey("video_sound_on")
         val undoSeconds = intPreferencesKey("undo_seconds")
         val selectedFolders = stringSetPreferencesKey("selected_folders")
-        val recentFolders = stringPreferencesKey("recent_folders")
+        val pinnedFolders = stringPreferencesKey("pinned_folders")
         val slideshow = stringPreferencesKey("slideshow")
         val navMode = stringPreferencesKey("nav_mode")
         val mediaFilter = stringPreferencesKey("media_filter")
@@ -55,8 +55,9 @@ class SettingsStore(context: Context) {
     val videoSoundOn: Flow<Boolean> = store.data.map { it[Keys.videoSoundOn] ?: false }
     val undoSeconds: Flow<Int> = store.data.map { it[Keys.undoSeconds] ?: 5 }
     val selectedFolders: Flow<Set<String>> = store.data.map { it[Keys.selectedFolders] ?: emptySet() }
-    val recentFolders: Flow<List<String>> = store.data.map { p ->
-        p[Keys.recentFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+    /** Dossiers épinglés, dans l'ordre où ils ont été épinglés (figés en tête des grilles de dossiers). */
+    val pinnedFolders: Flow<List<String>> = store.data.map { p ->
+        p[Keys.pinnedFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
     }
 
     val navMode: Flow<NavMode> = store.data.map { p -> p[Keys.navMode]?.let(NavMode::valueOf) ?: NavMode.SWIPE }
@@ -95,11 +96,11 @@ class SettingsStore(context: Context) {
     suspend fun setUndoSeconds(value: Int) = set(Keys.undoSeconds, value)
     suspend fun setSelectedFolders(value: Set<String>) = set(Keys.selectedFolders, value)
 
-    /** Place le dossier en tête des récents, 5 au maximum. */
-    suspend fun addRecentFolder(path: String) {
+    /** Épingle le dossier s'il ne l'est pas, sinon le désépingle. */
+    suspend fun togglePinned(path: String) {
         store.edit { p ->
-            val recent = p[Keys.recentFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
-            p[Keys.recentFolders] = (listOf(path) + (recent - path)).take(5).joinToString("\n")
+            val pinned = p[Keys.pinnedFolders]?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+            p[Keys.pinnedFolders] = (if (path in pinned) pinned - path else pinned + path).joinToString("\n")
         }
     }
 

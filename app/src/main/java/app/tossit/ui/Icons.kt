@@ -30,6 +30,7 @@ object TossItIcons {
     val Previous = stroke("previous", "M18 6.5v11L9.5 12z", "M6 6v12")
     val Next = stroke("next", "M6 6.5v11l8.5-5.5z", "M18 6v12")
     val Pause = stroke("pause", "M8 5v14", "M16 5v14")
+    val Pin = stroke("pin", "M9 3.5h6l-1 6.5 3.5 3.5h-11L10 10z", "M12 13.5V21")
     val Photo = stroke("photo", "M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z", "M4.5 17l5-5.5 4 4 2.5-2.5 3.5 3.5", "M15.5 8.5h.01")
     val Video = stroke("video", "M5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5v-7A2.5 2.5 0 0 1 5.5 6z", "M16 10.5l5-3v9l-5-3")
     val All = stroke("all", "M8 3.5h10A2.5 2.5 0 0 1 20.5 6v10", "M6 7h10A2.5 2.5 0 0 1 18.5 9.5v9A2.5 2.5 0 0 1 16 21H6a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 6 7z")

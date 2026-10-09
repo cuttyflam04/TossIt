@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -151,6 +153,7 @@ fun MediaView(
         if (item.isVideo) {
             player.setMediaItem(androidx.media3.common.MediaItem.fromUri(item.uri))
             player.prepare()
+            player.playWhenReady = !paused
         } else {
             player.stop()
         }
@@ -273,37 +276,70 @@ private fun ZoomableImage(item: MediaItem, onZoomChange: (Boolean) -> Unit) {
     )
 }
 
-/** Position, durée et curseur pour chercher dans la vidéo. */
+/**
+ * Barre de lecture discrète : pause/lecture, temps, trait fin (toucher ou glisser pour chercher), durée.
+ * La zone tactile du trait est plus haute que le trait lui-même, pour rester facile à attraper.
+ */
 @Composable
 private fun VideoSeekBar(player: ExoPlayer, modifier: Modifier = Modifier) {
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
-    var dragging by remember { mutableStateOf<Float?>(null) }
+    var playing by remember { mutableStateOf(true) }
+    var dragging by remember { mutableStateOf<Float?>(null) } // fraction 0..1 pendant un glissement
     LaunchedEffect(player) {
         while (true) {
             if (dragging == null) {
                 position = player.currentPosition
                 duration = player.duration.coerceAtLeast(0L)
             }
+            playing = player.playWhenReady
             delay(200)
         }
     }
+    val fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f
     Row(
-        modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp),
+        modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(formatTime(dragging?.toLong() ?: position), color = Color.White, style = MaterialTheme.typography.labelSmall)
-        Slider(
-            value = dragging ?: position.toFloat(),
-            onValueChange = { dragging = it },
-            onValueChangeFinished = {
-                dragging?.let { player.seekTo(it.toLong()) }
-                dragging = null
-            },
-            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
-        Text(formatTime(duration), color = Color.White, style = MaterialTheme.typography.labelSmall)
+        IconButton(onClick = {
+            player.playWhenReady = !player.playWhenReady
+            playing = player.playWhenReady
+        }) {
+            Icon(
+                if (playing) TossItIcons.Pause else TossItIcons.Play,
+                contentDescription = stringResource(if (playing) R.string.pause else R.string.play),
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(formatTime((fraction * duration).toLong()), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+        Box(
+            Modifier
+                .weight(1f)
+                .height(24.dp)
+                .padding(horizontal = 10.dp)
+                .pointerInput(duration) {
+                    detectTapGestures { player.seekTo((it.x / size.width).coerceIn(0f, 1f).times(duration).toLong()) }
+                }
+                .pointerInput(duration) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = (it.x / size.width).coerceIn(0f, 1f) },
+                        onDragEnd = {
+                            dragging?.let { player.seekTo((it * duration).toLong()) }
+                            dragging = null
+                        },
+                        onDragCancel = { dragging = null },
+                    ) { change, _ ->
+                        change.consume()
+                        dragging = (change.position.x / size.width).coerceIn(0f, 1f)
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(50)))
+            Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(50)))
+        }
+        Text(formatTime(duration), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
     }
 }
 

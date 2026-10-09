@@ -42,13 +42,16 @@ fun validateFolderName(name: String, existing: Set<String>): Int? {
 
 /**
  * Grille de déplacement : « + Nouveau dossier », puis les récents, puis les autres.
- * [folders] et [recent] arrivent déjà sans le dossier actuel du média.
+ * [folders] et [pinned] arrivent déjà sans le dossier actuel du média ; seuls les dossiers qui acceptent
+ * le type du média sont montrés (folderAccepts).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderSheet(
     folders: List<Folder>,
-    recent: List<String>,
+    pinned: List<String>,
+    isVideo: Boolean,
+    onTogglePin: (String) -> Unit,
     columns: Int,
     onColumnsChange: (Int) -> Unit,
     onPick: (String) -> Unit,
@@ -59,8 +62,9 @@ fun FolderSheet(
     val existing = remember(folders) { folders.map { it.name }.toSet() }
     val error = validateFolderName(name, existing)
     // Un récent absent de folders (dossier créé puis vidé) est ignoré.
-    val recentFolders = remember(folders, recent) { recent.mapNotNull { path -> folders.find { it.relativePath == path } } }
-    val others = remember(folders, recent) { folders.filter { it.relativePath !in recent } }
+    val possible = remember(folders, isVideo) { folders.filter { folderAccepts(it.relativePath, isVideo) } }
+    val pinnedFolders = remember(possible, pinned) { pinned.mapNotNull { path -> possible.find { it.relativePath == path } } }
+    val others = remember(possible, pinned) { possible.filter { it.relativePath !in pinned } }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         if (creating) {
@@ -83,21 +87,21 @@ fun FolderSheet(
         }
         ZoomableGrid(columns = columns, onColumnsChange = onColumnsChange) {
             item { NewFolderTile(onClick = { creating = true }) }
-            if (recentFolders.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.recent_folders)) }
-                items(recentFolders, key = { "recent:${it.relativePath}" }) {
-                    FolderTile(it, checked = null, onClick = { onPick(it.relativePath) })
+            if (pinnedFolders.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.pinned_folders)) }
+                items(pinnedFolders, key = { "pinned:${it.relativePath}" }) {
+                    FolderTile(
+                        it, checked = null, onClick = { onPick(it.relativePath) },
+                        pinned = true, onLongClick = { onTogglePin(it.relativePath) },
+                    )
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.all_folders)) }
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.all_folders), hint = pinnedFolders.isEmpty()) }
             items(others, key = { it.relativePath }) {
-                FolderTile(it, checked = null, onClick = { onPick(it.relativePath) })
+                FolderTile(it, checked = null, onClick = { onPick(it.relativePath) }, onLongClick = { onTogglePin(it.relativePath) })
             }
         }
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-}
+
