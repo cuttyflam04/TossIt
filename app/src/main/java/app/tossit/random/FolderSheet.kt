@@ -24,6 +24,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import app.tossit.R
 import app.tossit.data.Folder
+import app.tossit.data.hasAllFilesAccess
 import app.tossit.ui.FolderTile
 import app.tossit.ui.NewFolderTile
 import app.tossit.ui.ZoomableGrid
@@ -62,7 +63,8 @@ fun FolderSheet(
     val existing = remember(folders) { folders.map { it.name }.toSet() }
     val error = validateFolderName(name, existing)
     // Un récent absent de folders (dossier créé puis vidé) est ignoré.
-    val possible = remember(folders, isVideo) { folders.filter { folderAccepts(it.relativePath, isVideo) } }
+    val allFiles = remember { hasAllFilesAccess() }
+    val possible = remember(folders, isVideo) { folders.filter { allFiles || folderAccepts(it.relativePath, isVideo) } }
     val pinnedFolders = remember(possible, pinned) { pinned.mapNotNull { path -> possible.find { it.relativePath == path } } }
     val others = remember(possible, pinned) { possible.filter { it.relativePath !in pinned } }
 

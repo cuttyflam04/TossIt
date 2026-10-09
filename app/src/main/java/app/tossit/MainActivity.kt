@@ -26,6 +26,7 @@ import app.tossit.settings.SettingsScreen
 import app.tossit.slideshow.Slideshow
 import app.tossit.slideshow.SlideshowPlayer
 import app.tossit.slideshow.SlideshowScreen
+import app.tossit.ui.AllFilesPrompt
 import app.tossit.ui.AppScaffold
 import app.tossit.ui.PermissionScreen
 import app.tossit.ui.RequestMediaLocationIfMissing
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
             TossItTheme(dark = dark) {
                 if (hasAccess) {
                     RequestMediaLocationIfMissing()
+                    AllFilesPrompt()
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }

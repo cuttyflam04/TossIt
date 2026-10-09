@@ -49,6 +49,13 @@
     <string name="pin_hint">Long-press a folder to pin it at the top.</string>
     <string name="pause">Pause</string>
     <string name="play">Play</string>
+    <string name="all_files_title">Move into any folder?</string>
+    <string name="all_files_text">Android only lets a gallery move photos into DCIM and Pictures. To tidy your media into any folder (Download, WhatsApp, LocalSend…), turn on “All files access” for TossIt. You can change it later in Settings.</string>
+    <string name="all_files_open">Open the switch</string>
+    <string name="later">Later</string>
+    <string name="all_files_setting">Move into any folder (all files access)</string>
+    <string name="all_files_on">On: every folder is available.</string>
+    <string name="all_files_off">Off: DCIM, Pictures and Movies only.</string>
     <string name="all_folders">All folders</string>
     <string name="error_name_empty">Empty name</string>
     <string name="error_name_slash">The / character isn\'t allowed</string>

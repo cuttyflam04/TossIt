@@ -38,6 +38,7 @@ import app.tossit.data.NavMode
 import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.random.RandomViewModel
+import app.tossit.ui.AllFilesSettingRow
 import app.tossit.ui.Choices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -118,6 +119,7 @@ fun SettingsScreen(
             theme,
         ) { vm.save { setTheme(it) } }
         LanguageChoice()
+        AllFilesSettingRow()
         Choices(
             stringResource(R.string.setting_navigation),
             listOf(stringResource(R.string.nav_swipe) to NavMode.SWIPE, stringResource(R.string.nav_edge_tap) to NavMode.EDGE_TAP),

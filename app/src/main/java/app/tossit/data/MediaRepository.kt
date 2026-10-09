@@ -2,11 +2,18 @@ package app.tossit.data
 
 import android.app.PendingIntent
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.util.Log
+import android.media.MediaScannerConnection
+import android.os.Environment
+import app.tossit.random.folderAccepts
+import java.io.File
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Matrix
@@ -28,9 +35,14 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
 
+/** « Accès à tous les fichiers » accordé : déplacement vers n'importe quel dossier. */
+fun hasAllFilesAccess(): Boolean = Environment.isExternalStorageManager()
+
 /** Seul code qui parle à MediaStore. Les éléments à la corbeille sont exclus par défaut. */
 class MediaRepository(context: Context) {
+    private val appContext = context.applicationContext
     private val resolver = context.contentResolver
+    private val storageRoot = Environment.getExternalStorageDirectory()
     private val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
     private val images = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
     private val videos = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -64,7 +76,42 @@ class MediaRepository(context: Context) {
         MediaStore.createWriteRequest(resolver, items.map { it.uri })
 
     /** Change le RELATIVE_PATH sur place (le dossier est créé si besoin) ; jamais de copie suivie d'un effacement. */
-    suspend fun move(item: MediaItem, relativePath: String, run: RequestRunner): Boolean = try {
+    /**
+     * Déplace le média. Vers un dossier qu'Android accepte pour ce type (folderAccepts) : par MediaStore.
+     * Ailleurs : par le système de fichiers, seulement avec l'accès à tous les fichiers (moveFile).
+     */
+    suspend fun move(item: MediaItem, relativePath: String, run: RequestRunner): Boolean = when {
+        folderAccepts(relativePath, item.isVideo) -> moveInMediaStore(item, relativePath, run)
+        hasAllFilesAccess() -> moveFile(item.relativePath, item.name, relativePath) != null
+        else -> false
+    }
+
+    /**
+     * Déplacement par le système de fichiers (accès à tous les fichiers) : renommage sur le même volume, jamais
+     * d'écrasement (échec si le fichier existe déjà), puis MediaStore relit les deux chemins.
+     * Retourne l'id MediaStore du média à son nouvel emplacement, ou null en cas d'échec.
+     */
+    suspend fun moveFile(fromRelativePath: String, name: String, toRelativePath: String): Long? = withContext(Dispatchers.IO) {
+        try {
+            val source = File(storageRoot, fromRelativePath + name)
+            val dir = File(storageRoot, toRelativePath)
+            val target = File(dir, name)
+            if (!source.exists() || target.exists()) return@withContext null
+            dir.mkdirs()
+            if (!source.renameTo(target)) return@withContext null
+            scan(source.path)
+            scan(target.path)?.let { ContentUris.parseId(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "move: échec par fichiers vers $toRelativePath", e)
+            null
+        }
+    }
+
+    private suspend fun scan(path: String): Uri? = suspendCancellableCoroutine { c ->
+        MediaScannerConnection.scanFile(appContext, arrayOf(path), null) { _, uri -> c.resume(uri) }
+    }
+
+    private suspend fun moveInMediaStore(item: MediaItem, relativePath: String, run: RequestRunner): Boolean = try {
         run(writeRequest(listOf(item))) && withContext(Dispatchers.IO) {
             val values = ContentValues().apply { put(FileColumns.RELATIVE_PATH, relativePath) }
             resolver.update(item.uri, values, null) > 0
@@ -97,6 +144,7 @@ class MediaRepository(context: Context) {
      */
     suspend fun saveCrop(item: MediaItem, rect: FloatArray): String? = withContext(Dispatchers.IO) {
         val target = cropTargetPath(item.relativePath)
+        val nextToOriginal = target != item.relativePath && hasAllFilesAccess()
         val g = geometry(item) ?: return@withContext null.also {
             Log.w(TAG, "crop: dimensions illisibles pour ${item.relativePath}${item.name}")
         }
@@ -109,6 +157,7 @@ class MediaRepository(context: Context) {
                 put(FileColumns.RELATIVE_PATH, target)
                 put(FileColumns.IS_PENDING, 1)
             }
+            if (nextToOriginal) return@withContext saveCropFile(item, bitmapFor(item, g, r))
             copy = resolver.insert(images, values) ?: return@withContext null.also {
                 Log.w(TAG, "crop: insertion refusée dans $target")
             }
@@ -189,6 +238,27 @@ class MediaRepository(context: Context) {
                 }
             }.orEmpty()
         }
+
+    /** Décode la région [r] du fichier brut et la tourne selon [g]. */
+    private fun bitmapFor(item: MediaItem, g: ImageGeometry, r: IntArray): Bitmap {
+        // ponytail: région décodée en pleine résolution ; inSampleSize si une région dépasse ~50 Mpx
+        val region = resolver.openInputStream(item.uri)!!.use {
+            BitmapRegionDecoder.newInstance(it)!!.decodeRegion(Rect(r[0], r[1], r[2], r[3]), null)
+        }
+        return if (g.rotation == 0) region else {
+            Bitmap.createBitmap(region, 0, 0, region.width, region.height, Matrix().apply { postRotate(g.rotation.toFloat()) }, true)
+        }
+    }
+
+    /** Copie rognée écrite directement à côté de l'original (accès à tous les fichiers), sans écraser. */
+    private suspend fun saveCropFile(item: MediaItem, bitmap: Bitmap): String? {
+        val dir = File(storageRoot, item.relativePath)
+        val base = item.name.substringBeforeLast('.') + "_crop"
+        val file = generateSequence(0) { it + 1 }.map { File(dir, if (it == 0) "$base.jpg" else "$base ($it).jpg") }.first { !it.exists() }
+        file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+        scan(file.path)
+        return item.relativePath
+    }
 
     private companion object {
         const val TAG = "TossIt"

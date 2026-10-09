@@ -46,6 +46,13 @@
     <string name="pin_hint">Appui long sur un dossier pour l\'épingler en tête.</string>
     <string name="pause">Pause</string>
     <string name="play">Lecture</string>
+    <string name="all_files_title">Ranger dans n\'importe quel dossier ?</string>
+    <string name="all_files_text">Android ne laisse une galerie ranger les photos que dans DCIM et Pictures. Pour ranger vos médias dans n\'importe quel dossier (Download, WhatsApp, LocalSend…), activez « Accès à tous les fichiers » pour TossIt. Vous pourrez le changer plus tard dans les Paramètres.</string>
+    <string name="all_files_open">Ouvrir l\'interrupteur</string>
+    <string name="later">Plus tard</string>
+    <string name="all_files_setting">Ranger dans tous les dossiers (accès à tous les fichiers)</string>
+    <string name="all_files_on">Activé : tous les dossiers sont disponibles.</string>
+    <string name="all_files_off">Désactivé : DCIM, Pictures et Movies seulement.</string>
     <string name="all_folders">Tous les dossiers</string>
     <string name="error_name_empty">Nom vide</string>
     <string name="error_name_slash">Caractère / interdit</string>

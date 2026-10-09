@@ -34,8 +34,16 @@ sealed interface Undo {
 
     data class Trash(override val item: MediaItem, override val index: Int) : Undo
 
-    /** [from] = ancien RELATIVE_PATH, [toName] = nom du dossier de destination (pour le message). */
-    data class Move(override val item: MediaItem, override val index: Int, val from: String, val toName: String) : Undo
+    /** [from] / [to] = ancien et nouveau RELATIVE_PATH ; [byFile] = déplacé par le système de fichiers (id changé). */
+    data class Move(
+        override val item: MediaItem,
+        override val index: Int,
+        val from: String,
+        val to: String,
+        val byFile: Boolean,
+    ) : Undo {
+        val toName get() = to.trimEnd('/').substringAfterLast('/')
+    }
 }
 
 data class RandomUiState(
@@ -170,7 +178,8 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (moved) {
             val index = deck.remove(item.id)
-            _state.update { it.copy(undo = Undo.Move(item, index, item.relativePath, path.trimEnd('/').substringAfterLast('/'))) }
+            val byFile = !folderAccepts(path, item.isVideo)
+            _state.update { it.copy(undo = Undo.Move(item, index, item.relativePath, path, byFile)) }
             showCurrent()
         } else {
             _state.update { it.copy(message = R.string.move_failed) }
@@ -181,14 +190,20 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
     fun undo(run: RequestRunner) = act {
         val undo = _state.value.undo ?: return@act
         _state.update { it.copy(undo = null) }
-        val restored = when (undo) {
-            is Undo.Trash -> request { run(repo.trashRequest(listOf(undo.item), false)) }
-            is Undo.Move -> repo.move(undo.item, undo.from, run)
+        // id du média restauré : il change quand le fichier a été déplacé par le système de fichiers.
+        val restoredId: Long? = when (undo) {
+            is Undo.Trash -> undo.item.id.takeIf { request { run(repo.trashRequest(listOf(undo.item), false)) } }
+            is Undo.Move -> if (!undo.byFile && folderAccepts(undo.from, undo.item.isVideo)) {
+                undo.item.id.takeIf { repo.move(undo.item, undo.from, run) }
+            } else {
+                repo.moveFile(undo.to, undo.item.name, undo.from)
+            }
         }
-        if (restored) {
+        if (restoredId != null) {
             // La synchro a pu remettre le média dans le paquet entre-temps : on l'en retire avant de le replacer.
             deck.remove(undo.item.id)
-            deck.reinsert(undo.item.id, undo.index)
+            deck.remove(restoredId)
+            deck.reinsert(restoredId, undo.index)
             showCurrent()
         } else {
             _state.update { it.copy(message = R.string.restore_failed) }
