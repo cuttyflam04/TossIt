@@ -224,7 +224,7 @@ Deux modules de logique et des écrans.
 - **Bouton volume +** du téléphone : active le son de la vidéo. Focus audio : une vidéo avec son met en pause la musique des autres apps.
 - **Ruban du dossier d'origine** en haut du média, visible même en immersif ; réglage pour le masquer.
 - **Dossiers épinglés** (appui long sur un dossier) à la place des récents, en tête et figés, dans la grille de déplacement et dans la grille de choix. La grille de déplacement n'affiche plus les dossiers qui refusent le type du média.
-- **Toucher l'onglet déjà ouvert** : Random remélange (le bouton Remélanger quitte les Paramètres) ; Slideshow lance le diaporama ; Favoris ouvre un favori au hasard, ou revient à la grille depuis le visionneur.
-- **Rognage intelligent** (essai) : bouton « Détecter » qui place le cadre sur l'image contenue dans une capture d'écran, par une détection simple sans bibliothèque. Gardé seulement s'il est fiable.
+- *(Abandonné le 2026-10-10)* **Toucher l'onglet déjà ouvert** : Random remélange (le bouton Remélanger quitte les Paramètres) ; Slideshow lance le diaporama ; Favoris ouvre un favori au hasard, ou revient à la grille depuis le visionneur.
+- *(Abandonné le 2026-10-10)* **Rognage intelligent** (essai) : bouton « Détecter » qui place le cadre sur l'image contenue dans une capture d'écran, par une détection simple sans bibliothèque. Gardé seulement s'il est fiable.
 - **Widget** d'écran d'accueil : une photo au hasard parmi les favoris (à défaut, les dossiers sélectionnés), qui change toutes les heures et au toucher d'une flèche ; toucher la photo l'ouvre dans TossIt. Sans bibliothèque (RemoteViews).
 - **Version** : versionName 1.1, versionCode 2.
