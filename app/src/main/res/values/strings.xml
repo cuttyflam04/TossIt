@@ -25,7 +25,6 @@
     <string name="filter_videos">Videos only</string>
     <string name="choose_folders_hint">Pick folders with the Folders button at the top.</string>
     <string name="all_seen">All seen!</string>
-    <string name="reshuffled">Deck reshuffled</string>
     <string name="reshuffle">Reshuffle</string>
     <string name="change_folders_hint">Or change folders with the Folders button at the top.</string>
     <string name="trashed">Moved to trash</string>

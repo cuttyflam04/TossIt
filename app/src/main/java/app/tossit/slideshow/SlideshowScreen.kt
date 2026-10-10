@@ -97,23 +97,11 @@ class SlideshowViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 @Composable
-/** [launchRequest] change quand l'onglet est touché de nouveau : lance le diaporama avec les réglages enregistrés. */
-fun SlideshowScreen(
-    onLaunch: (Slideshow) -> Unit,
-    modifier: Modifier = Modifier,
-    launchRequest: Int = 0,
-    vm: SlideshowViewModel = viewModel(),
-) {
+fun SlideshowScreen(onLaunch: (Slideshow) -> Unit, modifier: Modifier = Modifier, vm: SlideshowViewModel = viewModel()) {
     val config by vm.config.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var empty by remember { mutableStateOf(false) }
     val cfg = config ?: return
-    val latestOnLaunch by rememberUpdatedState(onLaunch)
-    LaunchedEffect(launchRequest) {
-        if (launchRequest == 0) return@LaunchedEffect
-        val show = vm.prepare(cfg)
-        if (show.items.isEmpty()) empty = true else latestOnLaunch(show)
-    }
 
     SlideshowForm(
         config = cfg,

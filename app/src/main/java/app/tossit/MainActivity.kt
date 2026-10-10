@@ -2,9 +2,6 @@ package app.tossit
 
 import android.os.Bundle
 import android.view.KeyEvent
-import android.widget.Toast
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -83,36 +80,14 @@ class MainActivity : ComponentActivity() {
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                    var favoritesReselect by remember { mutableIntStateOf(0) }
-                    var slideshowReselect by remember { mutableIntStateOf(0) }
-                    val context = LocalContext.current
-                    AppScaffold(
-                        onOpenSettings = { settingsOpen = true },
-                        onTabClick = { settingsOpen = false },
-                        // Onglet déjà ouvert touché de nouveau : Random remélange, Slideshow se lance,
-                        // Favoris ouvre un favori au hasard (ou revient à la grille). Depuis les Paramètres : les ferme.
-                        onTabReselect = { tab ->
-                            if (settingsOpen) {
-                                settingsOpen = false
-                            } else {
-                                when (tab) {
-                                    Tab.RANDOM -> {
-                                        randomVm.reshuffle()
-                                        Toast.makeText(context, R.string.reshuffled, Toast.LENGTH_SHORT).show()
-                                    }
-                                    Tab.FAVORITES -> favoritesReselect++
-                                    Tab.SLIDESHOW -> slideshowReselect++
-                                }
-                            }
-                        },
-                    ) { tab ->
+                    AppScaffold(onOpenSettings = { settingsOpen = true }, onTabClick = { settingsOpen = false }) { tab ->
                         if (settingsOpen) {
                             SettingsScreen(onBack = { settingsOpen = false })
                         } else {
                             when (tab) {
                                 Tab.RANDOM -> RandomScreen(launcher)
-                                Tab.FAVORITES -> FavoritesScreen(launcher, reselect = favoritesReselect)
-                                Tab.SLIDESHOW -> SlideshowScreen(onLaunch = { slideshow = it }, launchRequest = slideshowReselect)
+                                Tab.FAVORITES -> FavoritesScreen(launcher)
+                                Tab.SLIDESHOW -> SlideshowScreen(onLaunch = { slideshow = it })
                             }
                         }
                     }
