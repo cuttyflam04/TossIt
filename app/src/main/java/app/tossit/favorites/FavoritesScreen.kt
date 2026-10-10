@@ -102,7 +102,13 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
 private const val GRID_KEY = "favorites"
 
 @Composable
-fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, vm: FavoritesViewModel = viewModel()) {
+/** [reselect] change quand l'onglet est touché de nouveau : favori au hasard, ou retour à la grille. */
+fun FavoritesScreen(
+    launcher: MediaRequestLauncher,
+    modifier: Modifier = Modifier,
+    reselect: Int = 0,
+    vm: FavoritesViewModel = viewModel(),
+) {
     val items by vm.items.collectAsStateWithLifecycle()
     val columns by vm.columns.collectAsStateWithLifecycle()
     val immersive by vm.immersive.collectAsStateWithLifecycle()
@@ -113,6 +119,15 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
     var opened by rememberSaveable { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     val list = items
+    LaunchedEffect(reselect) {
+        if (reselect == 0) return@LaunchedEffect
+        val current = items
+        opened = when {
+            opened != null -> null
+            current.isNullOrEmpty() -> null
+            else -> current.indices.random()
+        }
+    }
 
     val index = opened
     when {

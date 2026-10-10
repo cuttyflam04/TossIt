@@ -22,6 +22,7 @@
     <string name="filter_videos">Vidéos seulement</string>
     <string name="choose_folders_hint">Choisis des dossiers avec le bouton Dossiers en haut.</string>
     <string name="all_seen">Tout vu !</string>
+    <string name="reshuffled">Paquet remélangé</string>
     <string name="reshuffle">Remélanger</string>
     <string name="change_folders_hint">Ou change de dossiers avec le bouton Dossiers en haut.</string>
     <string name="trashed">Mis à la corbeille</string>

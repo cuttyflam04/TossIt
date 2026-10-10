@@ -72,7 +72,6 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = viewModel(),
-    randomVm: RandomViewModel = viewModel(), // la même instance que l'onglet Random (portée : l'activité)
 ) {
     val theme by vm.theme.collectAsStateWithLifecycle()
     val threshold by vm.swipeThreshold.collectAsStateWithLifecycle()
@@ -83,23 +82,8 @@ fun SettingsScreen(
     val immersive by vm.immersive.collectAsStateWithLifecycle()
     val tilt by vm.tiltSwipe.collectAsStateWithLifecycle()
     val ribbon by vm.showRibbon.collectAsStateWithLifecycle()
-    var confirmReshuffle by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
-    if (confirmReshuffle) {
-        AlertDialog(
-            onDismissRequest = { confirmReshuffle = false },
-            title = { Text(stringResource(R.string.reshuffle_title)) },
-            text = { Text(stringResource(R.string.reshuffle_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    randomVm.reshuffle()
-                    confirmReshuffle = false
-                }) { Text(stringResource(R.string.reshuffle)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmReshuffle = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -145,9 +129,6 @@ fun SettingsScreen(
         SwitchRow(stringResource(R.string.setting_sound), sound) { vm.save { setVideoSoundOn(it) } }
         Choices(stringResource(R.string.setting_undo), listOf(3, 5, 10).map { stringResource(R.string.seconds, it) to it }, undo) {
             vm.save { setUndoSeconds(it) }
-        }
-        OutlinedButton(onClick = { confirmReshuffle = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.setting_reshuffle))
         }
     }
 }

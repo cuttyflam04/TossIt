@@ -83,7 +83,13 @@ fun HideChrome(hidden: Boolean) {
 }
 
 @Composable
-fun AppScaffold(onOpenSettings: () -> Unit, onTabClick: () -> Unit = {}, content: @Composable (Tab) -> Unit) {
+/** [onTabReselect] : l'onglet déjà ouvert est touché de nouveau. */
+fun AppScaffold(
+    onOpenSettings: () -> Unit,
+    onTabClick: () -> Unit = {},
+    onTabReselect: (Tab) -> Unit = {},
+    content: @Composable (Tab) -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.RANDOM) }
     val context = LocalContext.current
     val chrome = remember { mutableStateOf(false) }
@@ -103,8 +109,12 @@ fun AppScaffold(onOpenSettings: () -> Unit, onTabClick: () -> Unit = {}, content
         bottomBar = {
             if (!hidden) {
                 BottomBar(tab, onSelect = {
-                    tab = it
-                    onTabClick()
+                    if (it == tab) {
+                        onTabReselect(it)
+                    } else {
+                        tab = it
+                        onTabClick()
+                    }
                 })
             }
         },
