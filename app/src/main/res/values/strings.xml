@@ -146,4 +146,8 @@
     <string name="setting_reshuffle">Reshuffle the Random deck</string>
     <string name="reshuffle_title">Reshuffle the deck?</string>
     <string name="reshuffle_text">Everything becomes “to see” again, in a new order.</string>
+    <string name="widget_label">TossIt random photo</string>
+    <string name="widget_description">A random photo from your favorites, renewed every hour</string>
+    <string name="widget_empty">No favorite photo yet</string>
+    <string name="widget_next">Another photo</string>
 </resources>

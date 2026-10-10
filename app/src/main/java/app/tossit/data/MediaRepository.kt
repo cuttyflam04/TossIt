@@ -260,6 +260,24 @@ class MediaRepository(context: Context) {
         return item.relativePath
     }
 
+    /** Image réduite (côté max ~[maxSide] px), tournée selon MediaStore, pour le widget. null si illisible. */
+    suspend fun widgetBitmap(item: MediaItem, maxSide: Int): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            val g = geometry(item) ?: return@withContext null
+            var sample = 1
+            while (maxOf(g.rawWidth, g.rawHeight) / (sample * 2) >= maxSide) sample *= 2
+            val small = resolver.openInputStream(item.uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return@withContext null
+            if (g.rotation == 0) small else {
+                Bitmap.createBitmap(small, 0, 0, small.width, small.height, Matrix().apply { postRotate(g.rotation.toFloat()) }, true)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "widget: image illisible", e)
+            null
+        }
+    }
+
     private companion object {
         const val TAG = "TossIt"
         val PROJECTION = arrayOf(

@@ -143,4 +143,8 @@
     <string name="setting_reshuffle">Remélanger le paquet Random</string>
     <string name="reshuffle_title">Remélanger le paquet ?</string>
     <string name="reshuffle_text">Tous les médias redeviennent « à voir », dans un nouvel ordre.</string>
+    <string name="widget_label">TossIt photo au hasard</string>
+    <string name="widget_description">Une photo au hasard parmi vos favoris, renouvelée toutes les heures</string>
+    <string name="widget_empty">Aucune photo favorite pour l\'instant</string>
+    <string name="widget_next">Une autre photo</string>
 </resources>

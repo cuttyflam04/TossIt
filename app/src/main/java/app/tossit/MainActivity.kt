@@ -1,5 +1,6 @@
 package app.tossit
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -17,6 +18,7 @@ import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
+import app.tossit.media.MediaPeek
 import app.tossit.media.ShareReturn
 import app.tossit.media.VolumeKeys
 import app.tossit.media.installImageLoader
@@ -37,6 +39,14 @@ import app.tossit.ui.hasReadAccess
 class MainActivity : ComponentActivity() {
     private var hasAccess by mutableStateOf(false)
     private val randomVm: RandomViewModel by viewModels() // même instance que l'onglet Random
+    private var widgetMediaId by mutableStateOf<Long?>(null) // photo touchée sur le widget
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        widgetMediaId = intent.mediaId()
+    }
+
+    private fun Intent.mediaId(): Long? = getLongExtra(EXTRA_MEDIA_ID, -1L).takeIf { it >= 0 }
 
     /**
      * Retour dans l'app après l'avoir quittée, même brièvement : nouveau tirage du paquet Random.
@@ -64,6 +74,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         installImageLoader(applicationContext)
         hasAccess = hasReadAccess(this)
+        widgetMediaId = intent.mediaId()
         val launcher = MediaRequestLauncher(this)
         val settings = SettingsStore(this)
         setContent {
@@ -92,10 +103,16 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     slideshow?.let { SlideshowPlayer(it, onExit = { slideshow = null }) }
+                    widgetMediaId?.let { MediaPeek(it, onClose = { widgetMediaId = null }) }
                 } else {
                     PermissionScreen(onGranted = { hasAccess = true })
                 }
             }
         }
+    }
+
+    companion object {
+        /** Id MediaStore d'une photo à ouvrir (toucher sur le widget). */
+        const val EXTRA_MEDIA_ID = "app.tossit.MEDIA_ID"
     }
 }
