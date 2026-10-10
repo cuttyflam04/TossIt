@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +79,21 @@ fun CropScreen(item: MediaItem, onDone: () -> Unit, modifier: Modifier = Modifie
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            // Rognage intelligent (essai) : place le cadre sur l'image contenue dans une capture d'écran.
+            AssistChip(
+                onClick = {
+                    scope.launch {
+                        val found = repo.displayPixels(item)?.let { (px, w, h) -> detectContentRect(px, w, h) }
+                        if (found == null) {
+                            Toast.makeText(context, R.string.detect_none, Toast.LENGTH_SHORT).show()
+                        } else {
+                            ratio = null
+                            rect = found
+                        }
+                    }
+                },
+                label = { Text(stringResource(R.string.detect)) },
+            )
             (listOf(stringResource(R.string.crop_free) to null) + RATIOS).forEach { (label, value) ->
                 FilterChip(
                     selected = ratio == value,

@@ -239,6 +239,30 @@ class MediaRepository(context: Context) {
             }.orEmpty()
         }
 
+    /**
+     * Pixels d'une version réduite (côté max ~400 px) de l'image telle qu'affichée (rotation appliquée),
+     * pour la détection du rognage intelligent. null si illisible.
+     */
+    suspend fun displayPixels(item: MediaItem): Triple<IntArray, Int, Int>? = withContext(Dispatchers.IO) {
+        try {
+            val g = geometry(item) ?: return@withContext null
+            var sample = 1
+            while (maxOf(g.rawWidth, g.rawHeight) / (sample * 2) >= 400) sample *= 2
+            val small = resolver.openInputStream(item.uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return@withContext null
+            val shown = if (g.rotation == 0) small else {
+                Bitmap.createBitmap(small, 0, 0, small.width, small.height, Matrix().apply { postRotate(g.rotation.toFloat()) }, true)
+            }
+            val pixels = IntArray(shown.width * shown.height)
+            shown.getPixels(pixels, 0, shown.width, 0, 0, shown.width, shown.height)
+            Triple(pixels, shown.width, shown.height)
+        } catch (e: Exception) {
+            Log.w(TAG, "detect: image illisible", e)
+            null
+        }
+    }
+
     /** Décode la région [r] du fichier brut et la tourne selon [g]. */
     private fun bitmapFor(item: MediaItem, g: ImageGeometry, r: IntArray): Bitmap {
         // ponytail: région décodée en pleine résolution ; inSampleSize si une région dépasse ~50 Mpx

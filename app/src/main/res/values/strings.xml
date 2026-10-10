@@ -113,6 +113,8 @@
     <string name="quit">Quit</string>
 
     <!-- Rognage -->
+    <string name="detect">Detect</string>
+    <string name="detect_none">No picture found in this image</string>
     <string name="crop_free">Free</string>
     <string name="cancel">Cancel</string>
     <string name="save_copy">Save a copy</string>
