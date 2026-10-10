@@ -110,8 +110,6 @@
     <string name="quit">Quitter</string>
 
     <!-- Rognage -->
-    <string name="detect">Détecter</string>
-    <string name="detect_none">Aucune image trouvée dans cette capture</string>
     <string name="crop_free">Libre</string>
     <string name="cancel">Annuler</string>
     <string name="save_copy">Enregistrer une copie</string>
