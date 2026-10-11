@@ -25,6 +25,17 @@
         android:visibility="gone" />
 
     <ImageView
+        android:id="@+id/widget_veil"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="6dp"
+        android:background="@drawable/widget_next_background"
+        android:contentDescription="@string/widget_show"
+        android:padding="9dp"
+        android:src="@drawable/widget_veil_show" />
+
+    <ImageView
         android:id="@+id/widget_next"
         android:layout_width="40dp"
         android:layout_height="40dp"

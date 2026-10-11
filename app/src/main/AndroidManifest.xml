@@ -38,7 +38,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Widget « photo au hasard ». -->
+        <!-- Widgets « photo au hasard » (toutes les photos) et « favoris ». -->
         <receiver
             android:name=".widget.RandomPhotoWidget"
             android:exported="false"
@@ -49,6 +49,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_random_photo" />
+        </receiver>
+        <receiver
+            android:name=".widget.FavoritePhotoWidget"
+            android:exported="false"
+            android:label="@string/widget_favorites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorite_photo" />
         </receiver>
     </application>
 

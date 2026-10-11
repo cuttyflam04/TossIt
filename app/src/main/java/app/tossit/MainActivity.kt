@@ -18,7 +18,7 @@ import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
-import app.tossit.media.MediaPeek
+import androidx.compose.runtime.LaunchedEffect
 import app.tossit.media.ShareReturn
 import app.tossit.media.VolumeKeys
 import app.tossit.media.installImageLoader
@@ -91,7 +91,21 @@ class MainActivity : ComponentActivity() {
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                    AppScaffold(onOpenSettings = { settingsOpen = true }, onTabClick = { settingsOpen = false }) { tab ->
+                    var currentTab by rememberSaveable { mutableStateOf(Tab.RANDOM) }
+                    // Photo touchée sur un widget : ouverte en plein écran dans Random.
+                    LaunchedEffect(widgetMediaId) {
+                        val id = widgetMediaId ?: return@LaunchedEffect
+                        settingsOpen = false
+                        currentTab = Tab.RANDOM
+                        randomVm.showMedia(id)
+                        widgetMediaId = null
+                    }
+                    AppScaffold(
+                        tab = currentTab,
+                        onTabChange = { currentTab = it },
+                        onOpenSettings = { settingsOpen = true },
+                        onTabClick = { settingsOpen = false },
+                    ) { tab ->
                         if (settingsOpen) {
                             SettingsScreen(onBack = { settingsOpen = false })
                         } else {
@@ -103,7 +117,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     slideshow?.let { SlideshowPlayer(it, onExit = { slideshow = null }) }
-                    widgetMediaId?.let { MediaPeek(it, onClose = { widgetMediaId = null }) }
                 } else {
                     PermissionScreen(onGranted = { hasAccess = true })
                 }

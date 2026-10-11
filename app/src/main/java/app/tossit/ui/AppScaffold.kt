@@ -83,8 +83,13 @@ fun HideChrome(hidden: Boolean) {
 }
 
 @Composable
-fun AppScaffold(onOpenSettings: () -> Unit, onTabClick: () -> Unit = {}, content: @Composable (Tab) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.RANDOM) }
+fun AppScaffold(
+    tab: Tab,
+    onTabChange: (Tab) -> Unit,
+    onOpenSettings: () -> Unit,
+    onTabClick: () -> Unit = {},
+    content: @Composable (Tab) -> Unit,
+) {
     val context = LocalContext.current
     val chrome = remember { mutableStateOf(false) }
     val hidden = chrome.value
@@ -103,7 +108,7 @@ fun AppScaffold(onOpenSettings: () -> Unit, onTabClick: () -> Unit = {}, content
         bottomBar = {
             if (!hidden) {
                 BottomBar(tab, onSelect = {
-                    tab = it
+                    onTabChange(it)
                     onTabClick()
                 })
             }

@@ -247,6 +247,19 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reshuffle() = act { reshuffleDeck() }
 
+    /**
+     * Affiche ce média en plein écran (toucher sur un widget) : il devient le média courant ; s'il n'était pas
+     * dans le paquet (dossier non sélectionné), il y est ajouté le temps d'être vu.
+     */
+    fun showMedia(id: Long) = act {
+        val item = repo.item(id) ?: return@act
+        itemsById = itemsById + (id to item)
+        deck.remove(id)
+        deck.reinsert(id, deck.position)
+        _state.update { it.copy(gridMode = false) }
+        showCurrent()
+    }
+
     fun togglePinned(path: String) {
         viewModelScope.launch { settings.togglePinned(path) }
     }

@@ -64,6 +64,9 @@ class MediaRepository(context: Context) {
     suspend fun item(id: Long): MediaItem? =
         query("${typesSql(true, true)} AND ${FileColumns._ID} = ?", arrayOf(id.toString())).firstOrNull()
 
+    /** Toutes les photos du téléphone (widget « au hasard »). */
+    suspend fun photos(): List<MediaItem> = query(typesSql(images = true, videos = false), emptyArray())
+
     suspend fun favorites(): List<MediaItem> = query(typesSql(true, true), emptyArray(), favoritesOnly = true)
 
     fun trashRequest(items: List<MediaItem>, trashed: Boolean): PendingIntent =
