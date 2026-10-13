@@ -19,6 +19,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.abs
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import kotlinx.coroutines.delay
@@ -232,13 +236,19 @@ object VolumeKeys {
 }
 
 /**
- * Pincer pour zoomer (×1 à ×5), glisser pour se déplacer dans l'image zoomée. Tant qu'elle est zoomée, les
- * gestes sont pris ici (les swipes de tri ne les voient pas) ; à ×1, un seul doigt passe au parent.
+ * Zoom de départ [fillZoom] : l'image remplit l'écran quand elle laisse un peu de vide (le reste est coupé).
+ * Pincer pour zoomer (jusqu'à ×5) ou dézoomer jusqu'à l'image entière ; glisser pour se déplacer dans l'image zoomée.
+ * Tant qu'elle est agrandie au-delà du départ, les gestes sont pris ici (les swipes de tri ne les voient pas) ;
+ * sinon, un seul doigt passe au parent.
  */
 @Composable
 private fun ZoomableImage(item: MediaItem, onZoomChange: (Boolean) -> Unit) {
     val context = LocalContext.current
-    var scale by remember(item.id) { mutableFloatStateOf(1f) }
+    var aspect by remember(item.id) { mutableFloatStateOf(0f) } // largeur / hauteur, connue une fois l'image chargée
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    val base = if (box.height > 0) fillZoom(aspect, box.width.toFloat() / box.height) else 1f
+    val latestBase by rememberUpdatedState(base)
+    var zoom by remember(item.id) { mutableStateOf<Float?>(null) } // null : zoom de départ, qui suit [base]
     var pan by remember(item.id) { mutableStateOf(Offset.Zero) }
     val latestOnZoomChange by rememberUpdatedState(onZoomChange)
     LaunchedEffect(item.id) { latestOnZoomChange(false) }
@@ -246,28 +256,43 @@ private fun ZoomableImage(item: MediaItem, onZoomChange: (Boolean) -> Unit) {
         model = mediaRequest(context, item),
         contentDescription = item.name,
         contentScale = ContentScale.Fit,
+        onSuccess = { state ->
+            val size = state.painter.intrinsicSize
+            if (size.height > 0f) aspect = size.width / size.height
+        },
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { box = it }
             .pointerInput(item.id) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     do {
                         val event = awaitPointerEvent()
-                        if (event.changes.count { it.pressed } >= 2 || scale > 1f) {
-                            val wasZoomed = scale > 1f
-                            val next = (scale * event.calculateZoom()).coerceIn(1f, 5f)
-                            scale = if (next < 1.02f) 1f else next
-                            val maxX = (scale - 1) * size.width / 2
-                            val maxY = (scale - 1) * size.height / 2
+                        val start = latestBase
+                        val wasZoomed = (zoom ?: start) > start * 1.02f
+                        if (event.changes.count { it.pressed } >= 2 || wasZoomed) {
+                            val next = ((zoom ?: start) * event.calculateZoom()).coerceIn(1f, maxOf(5f, start * 3))
+                            zoom = if (abs(next - start) < start * 0.02f) null else next
+                            val scale = zoom ?: start
+                            // Taille de l'image affichée en entier (Fit), puis agrandie : bornes du déplacement.
+                            val w = size.width.toFloat()
+                            val h = size.height.toFloat()
+                            val fitW = if (aspect <= 0f || aspect >= w / h) w else h * aspect
+                            val fitH = if (aspect <= 0f) h else fitW / aspect
+                            val maxX = maxOf(0f, (fitW * scale - w) / 2)
+                            val maxY = maxOf(0f, (fitH * scale - h) / 2)
                             val moved = pan + event.calculatePan()
                             pan = Offset(moved.x.coerceIn(-maxX, maxX), moved.y.coerceIn(-maxY, maxY))
-                            if (wasZoomed != scale > 1f) latestOnZoomChange(scale > 1f)
+                            val zoomed = scale > start * 1.02f
+                            if (wasZoomed != zoomed) latestOnZoomChange(zoomed)
                             event.changes.forEach { it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
                 }
             }
+            .clipToBounds()
             .graphicsLayer {
+                val scale = zoom ?: base
                 scaleX = scale
                 scaleY = scale
                 translationX = pan.x

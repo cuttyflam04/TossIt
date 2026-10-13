@@ -1,11 +1,13 @@
 package app.tossit
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.favorites.FavoritesScreen
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import app.tossit.media.ShareReturn
 import app.tossit.media.VolumeKeys
@@ -83,6 +86,12 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+            }
+            // Icônes de la barre d'état (heure, Wi-Fi, batterie) lisibles sur le thème de l'app, pas celui du système.
+            DisposableEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose {}
             }
             TossItTheme(dark = dark) {
                 if (hasAccess) {

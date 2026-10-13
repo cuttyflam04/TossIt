@@ -23,11 +23,17 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,8 +119,18 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
             onFilterChange = vm::setFilter,
             onTogglePin = vm::togglePinned,
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { key(it) { SwipeableSnackbar(it) } }
     }
+}
+
+/** Un message qu'on écarte d'un glissement, vers la gauche ou la droite (l'annulation n'est alors pas faite). */
+@Composable
+private fun SwipeableSnackbar(data: SnackbarData) {
+    val swipe = rememberSwipeToDismissBoxState()
+    LaunchedEffect(swipe.currentValue) {
+        if (swipe.currentValue != SwipeToDismissBoxValue.Settled) data.dismiss()
+    }
+    SwipeToDismissBox(swipe, backgroundContent = {}) { Snackbar(data) }
 }
 
 @Composable
