@@ -1,6 +1,7 @@
 package app.tossit.widget
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -8,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
@@ -17,8 +19,10 @@ import app.tossit.data.MediaItem
 import app.tossit.data.MediaRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToInt
 
 /** Widget « au hasard » : n'importe quelle photo du téléphone. */
 class RandomPhotoWidget : PhotoWidget() {
@@ -50,36 +54,49 @@ abstract class PhotoWidget : AppWidgetProvider() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
         when (intent.action) {
-            ACTION_NEXT -> background { show(context, id, pickNew = true, revealed = false) }
-            ACTION_VEIL -> background {
-                val prefs = prefs(context)
-                if (prefs.getBoolean("revealed_$id", false)) {
-                    show(context, id, pickNew = false, revealed = false)
-                } else {
-                    val token = prefs.getInt("reveal_$id", 0) + 1 // un nouveau dévoilement annule l'ancien minuteur
-                    prefs.edit { putInt("reveal_$id", token) }
-                    show(context, id, pickNew = false, revealed = true)
-                    // ponytail: le minuteur vit dans ce récepteur (goAsync, ~60 s permis) ; AlarmManager si ça ne suffit plus.
-                    delay(REVEAL_MS)
-                    if (prefs.getInt("reveal_$id", 0) == token && prefs.getBoolean("revealed_$id", false)) {
-                        show(context, id, pickNew = false, revealed = false)
-                    }
-                }
+            ACTION_NEXT -> background {
+                cancelReveil(context, id)
+                show(context, id, pickNew = true, revealed = false)
             }
+            ACTION_VEIL -> background {
+                val revealed = !prefs(context).getBoolean("revealed_$id", false)
+                if (revealed) scheduleReveil(context, id) else cancelReveil(context, id)
+                show(context, id, pickNew = false, revealed = revealed)
+            }
+            ACTION_REVEIL -> background { show(context, id, pickNew = false, revealed = false) }
         }
     }
 
-    /** Lecture de MediaStore et décodage hors du fil principal ; le récepteur reste vivant jusqu'à la fin. */
+    /**
+     * Travail hors du fil principal, rendu aussitôt fini : Android ne livre qu'un appui à la fois au récepteur,
+     * donc rien ne doit y attendre (le minuteur du voile est une alarme, pas une pause ici).
+     * Le verrou garde les appuis rapides dans l'ordre.
+     */
     private fun background(block: suspend () -> Unit) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                block()
+                lock.withLock { block() }
             } finally {
                 pending.finish()
             }
         }
     }
+
+    /** Remet le voile après [REVEAL_MS]. Même PendingIntent par widget : un nouveau dévoilement remplace l'ancienne alarme. */
+    private fun scheduleReveil(context: Context, id: Int) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val at = SystemClock.elapsedRealtime() + REVEAL_MS
+        val intent = action(context, id, ACTION_REVEIL)
+        if (alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, intent) // un peu plus tard, mais revient
+        }
+    }
+
+    private fun cancelReveil(context: Context, id: Int) =
+        context.getSystemService(AlarmManager::class.java).cancel(action(context, id, ACTION_REVEIL))
 
     private suspend fun show(context: Context, id: Int, pickNew: Boolean, revealed: Boolean) {
         val prefs = prefs(context)
@@ -126,27 +143,36 @@ abstract class PhotoWidget : AppWidgetProvider() {
 
     private fun action(context: Context, id: Int, action: String): PendingIntent = PendingIntent.getBroadcast(
         context,
-        id * 2 + if (action == ACTION_NEXT) 0 else 1, // un PendingIntent distinct par widget et par bouton
+        id, // l'action distingue déjà les PendingIntent d'un même widget
         Intent(context, javaClass).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** Flou par réduction puis agrandissement lissé : assez pour masquer, sans bibliothèque. */
+    /** Vrai flou, calculé sur une miniature (rapide) puis agrandi en lissant : la photo n'est plus reconnaissable. */
     private fun veiled(bitmap: Bitmap): Bitmap {
-        val tiny = Bitmap.createScaledBitmap(bitmap, maxOf(1, bitmap.width / 32), maxOf(1, bitmap.height / 32), true)
-        return Bitmap.createScaledBitmap(tiny, bitmap.width, bitmap.height, true)
+        val scale = VEIL_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
+        val w = maxOf(1, (bitmap.width * scale).roundToInt())
+        val h = maxOf(1, (bitmap.height * scale).roundToInt())
+        val pixels = IntArray(w * h)
+        Bitmap.createScaledBitmap(bitmap, w, h, true).getPixels(pixels, 0, w, 0, 0, w, h)
+        val blurred = Bitmap.createBitmap(boxBlur(pixels, w, h, VEIL_RADIUS), w, h, Bitmap.Config.ARGB_8888)
+        return Bitmap.createScaledBitmap(blurred, bitmap.width, bitmap.height, true)
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        prefs(context).edit { ids.forEach { remove("media_$it"); remove("revealed_$it"); remove("reveal_$it") } }
+        prefs(context).edit { ids.forEach { remove("media_$it"); remove("revealed_$it"); cancelReveil(context, it) } }
     }
 
     private companion object {
         const val ACTION_NEXT = "app.tossit.widget.NEXT"
         const val ACTION_VEIL = "app.tossit.widget.VEIL"
+        const val ACTION_REVEIL = "app.tossit.widget.REVEIL"
         const val REVEAL_MS = 10_000L
+        const val VEIL_SIDE = 64 // miniature floutée
+        const val VEIL_RADIUS = 4 // ~7 % du grand côté : formes et couleurs seulement
+        val lock = Mutex() // commun aux deux widgets, pour tout le processus
         const val WIDGET_SIZE_PX = 600 // les widgets ont une limite de mémoire : une image réduite suffit
     }
 }
