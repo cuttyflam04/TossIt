@@ -7,6 +7,13 @@
    - Code le plus simple qui marche (ponytail) et skills spécialisés (chrisbanes pour Compose).
    - TDD pour la logique pure.
    - Build, tests, installation sur le téléphone, commit git local.
+   - **Installation sur le téléphone (Samsung A15)** : jamais `adb install`, car le téléphone plante sur les envois compressés. Il faut quatre commandes séparées, sans rien enchaîner, pour savoir laquelle casse :
+     1. `adb push -Z app.apk /data/local/tmp/t.apk` (envoi sans compression) ;
+     2. `adb shell pm install -r /data/local/tmp/t.apk`, puis `rm` du fichier ;
+     3. vérification de la version (`dumpsys package … | grep versionName`) ;
+     4. démarrage de l'app et contrôle qu'elle tourne.
+   - Après une installation de test, `adb shell cmd package compile -m speed -f <package>`, sinon l'app paraît lente.
+   - Si la connexion tombe : réautoriser le débogage USB (« Toujours autoriser »). Sinon, débogage sans fil (VPN coupé, code tapé depuis l'ordinateur sans quitter la fenêtre du téléphone). En dernier recours, l'APK est envoyé pour une installation à la main.
 5. **Validation à chaque tâche.**
    - Checklist en français simple ; j'essaie et je donne mon retour. On n'avance pas sans mon OK.
    - Bug : la cause est prouvée (logs, sources) avant le correctif.
