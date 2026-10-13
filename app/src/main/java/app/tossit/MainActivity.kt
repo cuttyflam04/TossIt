@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         widgetMediaId = intent.mediaId()
     }
 
@@ -77,7 +78,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         installImageLoader(applicationContext)
         hasAccess = hasReadAccess(this)
-        widgetMediaId = intent.mediaId()
+        // Une seule fois : pas à la recréation (rotation, thème) ni à la réouverture depuis les applis récentes.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) widgetMediaId = intent.mediaId()
         val launcher = MediaRequestLauncher(this)
         val settings = SettingsStore(this)
         setContent {
@@ -105,9 +108,11 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(widgetMediaId) {
                         val id = widgetMediaId ?: return@LaunchedEffect
                         settingsOpen = false
+                        slideshow = null
                         currentTab = Tab.RANDOM
                         randomVm.showMedia(id)
                         widgetMediaId = null
+                        intent.removeExtra(EXTRA_MEDIA_ID)
                     }
                     AppScaffold(
                         tab = currentTab,

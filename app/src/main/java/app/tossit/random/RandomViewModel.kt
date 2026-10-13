@@ -256,7 +256,7 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
         itemsById = itemsById + (id to item)
         deck.remove(id)
         deck.reinsert(id, deck.position)
-        _state.update { it.copy(gridMode = false) }
+        _state.update { it.copy(gridMode = false, picking = false) } // le panneau visait un autre média
         showCurrent()
     }
 

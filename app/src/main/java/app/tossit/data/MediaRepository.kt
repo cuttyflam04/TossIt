@@ -258,7 +258,12 @@ class MediaRepository(context: Context) {
         val dir = File(storageRoot, item.relativePath)
         val base = item.name.substringBeforeLast('.') + "_crop"
         val file = generateSequence(0) { it + 1 }.map { File(dir, if (it == 0) "$base.jpg" else "$base ($it).jpg") }.first { !it.exists() }
-        file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+        try {
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+        } catch (e: Exception) {
+            file.delete() // pas de JPEG à moitié écrit à côté de l'original
+            throw e
+        }
         scan(file.path)
         return item.relativePath
     }

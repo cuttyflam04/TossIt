@@ -196,6 +196,7 @@ fun FullscreenViewer(
                 tilt = tilt,
                 vertical = false,
                 onAction = { action ->
+                    index = index.coerceAtMost(items.lastIndex) // la liste a pu rétrécir (favori retiré)
                     when {
                         action == SwipeAction.NEXT && index < items.lastIndex -> index++
                         action == SwipeAction.PREVIOUS && index > 0 -> index--

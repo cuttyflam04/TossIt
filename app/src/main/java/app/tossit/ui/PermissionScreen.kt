@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,8 +56,12 @@ private const val MEDIA_LOCATION = Manifest.permission.ACCESS_MEDIA_LOCATION
 fun RequestMediaLocationIfMissing() {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var asked by rememberSaveable { mutableStateOf(false) } // pas de nouvelle demande à chaque rotation
     LaunchedEffect(Unit) {
-        if (context.checkSelfPermission(MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) launcher.launch(MEDIA_LOCATION)
+        if (!asked && context.checkSelfPermission(MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            asked = true
+            launcher.launch(MEDIA_LOCATION)
+        }
     }
 }
 

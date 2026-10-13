@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
@@ -77,6 +78,8 @@ abstract class PhotoWidget : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 lock.withLock { block() }
+            } catch (e: Exception) {
+                Log.w("TossIt", "widget: mise à jour impossible", e) // ne jamais faire tomber l'app pour un widget
             } finally {
                 pending.finish()
             }
@@ -89,9 +92,9 @@ abstract class PhotoWidget : AppWidgetProvider() {
         val at = SystemClock.elapsedRealtime() + REVEAL_MS
         val intent = action(context, id, ACTION_REVEIL)
         if (alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, intent)
+            alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent)
         } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, intent) // un peu plus tard, mais revient
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent) // un peu plus tard, mais revient
         }
     }
 
