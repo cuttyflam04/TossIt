@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,7 +133,8 @@ class MainActivity : ComponentActivity() {
                     }
                     slideshow?.let { SlideshowPlayer(it, onExit = { slideshow = null }) }
                 } else {
-                    PermissionScreen(onGranted = { hasAccess = true })
+                    // Surface : fond et couleur de texte du thème (hors Scaffold, le texte serait noir sur fond sombre).
+                    Surface { PermissionScreen(onGranted = { hasAccess = true }) }
                 }
             }
         }
