@@ -21,6 +21,7 @@
 7. **Fin de version.**
    - Revue de code finale par un agent indépendant, puis correction des points critiques et importants.
    - Numéro de version, fichier livrable nommé et vérifié (APK…), tag git.
+   - **Distribution** : dépôt F-Droid « Aracho Dommum » sur Cloudflare Pages. Le mode d'emploi est dans `E:\FDM\AI Projects\Claude\fdroid\README.md`. Chaque app a sa clé dans le coffre `signing/aracho-dommum.jks`, qu'il faut sauvegarder.
 8. **Versions suivantes.**
    - Mes idées sont classées en lots (A, B, C…) dans un plan, avec un essai d'abord pour ce qui est risqué.
    - Livraison lot par lot, comme aux étapes 4 et 5.
