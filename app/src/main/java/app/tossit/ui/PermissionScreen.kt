@@ -12,7 +12,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.annotation.StringRes
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.res.painterResource
@@ -94,11 +99,24 @@ fun PermissionScreen(onGranted: () -> Unit) {
             modifier = Modifier.size(112.dp).background(BrandOrange, RoundedCornerShape(32.dp)),
         )
         Wordmark(style = MaterialTheme.typography.displaySmall)
-        Text(
-            stringResource(if (denied) R.string.permission_denied else R.string.permission_intro),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (denied) {
+            Text(
+                stringResource(R.string.permission_denied),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            // Ce qu'Android va demander, dans l'ordre, et quoi choisir : pas de surprise pour un non-technicien.
+            Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleLarge)
+            PermissionStep(1, R.string.permission_photos_title, R.string.permission_photos_text)
+            PermissionStep(2, R.string.permission_manage_title, R.string.permission_manage_text)
+            Text(
+                stringResource(R.string.permission_private),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         Button(
             onClick = {
                 if (denied) {
@@ -109,5 +127,24 @@ fun PermissionScreen(onGranted: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(if (denied) R.string.open_settings else R.string.allow)) }
+    }
+}
+
+/** Une étape annoncée : pastille numérotée, titre, et ce qu'il faut choisir dans la fenêtre d'Android. */
+@Composable
+private fun PermissionStep(number: Int, @StringRes title: Int, @StringRes text: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            number.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.onPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, CircleShape).wrapContentHeight(),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

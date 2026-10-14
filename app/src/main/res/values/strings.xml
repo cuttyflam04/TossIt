@@ -11,9 +11,14 @@
     <string name="manage_media_banner">Without media management, Android will ask for confirmation on every action.</string>
 
     <!-- Permissions -->
-    <string name="permission_intro">Two permissions: read your photos and videos, then manage media to move or trash them without a confirmation dialog.</string>
-    <string name="permission_denied">TossIt needs to read your photos and videos to work. Allow access in Android settings.</string>
-    <string name="allow">Allow</string>
+    <string name="permission_title">Two quick go-aheads</string>
+    <string name="permission_photos_title">See your photos</string>
+    <string name="permission_photos_text">So TossIt can show them to you. When Android asks, pick “Allow all”.</string>
+    <string name="permission_manage_title">Tidy up without interruptions</string>
+    <string name="permission_manage_text">Android then opens a setting: turn the switch on. Otherwise it would ask you to confirm every photo you move or delete.</string>
+    <string name="permission_private">Your photos never leave your phone.</string>
+    <string name="permission_denied">TossIt needs to see your photos to show them to you. Open settings, then Permissions → Photos and videos → Allow all.</string>
+    <string name="allow">Let\'s go</string>
     <string name="open_settings">Open settings</string>
 
     <!-- Random -->
@@ -49,13 +54,13 @@
     <string name="pin_hint">Long-press a folder to pin it at the top.</string>
     <string name="pause">Pause</string>
     <string name="play">Play</string>
-    <string name="all_files_title">Move into any folder?</string>
-    <string name="all_files_text">Android only lets a gallery move photos into DCIM and Pictures. To tidy your media into any folder (Download, WhatsApp, LocalSend…), turn on “All files access” for TossIt. You can change it later in Settings.</string>
+    <string name="all_files_title">Tidy into your other folders too?</string>
+    <string name="all_files_text">At first, Android only lets TossIt tidy into photo folders (Camera, Pictures…). To also tidy into Downloads, WhatsApp or any other folder, turn on “All files access”. You can change your mind in Settings.</string>
     <string name="all_files_open">Open the switch</string>
     <string name="later">Later</string>
     <string name="all_files_setting">Move into any folder (all files access)</string>
     <string name="all_files_on">On: every folder is available.</string>
-    <string name="all_files_off">Off: DCIM, Pictures and Movies only.</string>
+    <string name="all_files_off">Off: photo and video folders only.</string>
     <string name="all_folders">All folders</string>
     <string name="error_name_empty">Empty name</string>
     <string name="error_name_slash">The / character isn\'t allowed</string>

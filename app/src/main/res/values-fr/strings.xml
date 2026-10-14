@@ -8,9 +8,14 @@
     <string name="manage_media_banner">Sans la gestion des médias, Android demandera une confirmation à chaque action.</string>
 
     <!-- Permissions -->
-    <string name="permission_intro">Deux autorisations : lire tes photos et vidéos, puis gérer les médias pour les déplacer ou les jeter sans fenêtre de confirmation.</string>
-    <string name="permission_denied">TossIt a besoin de lire tes photos et vidéos pour fonctionner. Autorise l\'accès dans les réglages d\'Android.</string>
-    <string name="allow">Autoriser</string>
+    <string name="permission_title">Deux petits feux verts</string>
+    <string name="permission_photos_title">Voir tes photos</string>
+    <string name="permission_photos_text">Pour te les montrer. Quand Android demande, choisis « Tout autoriser ».</string>
+    <string name="permission_manage_title">Ranger sans te déranger</string>
+    <string name="permission_manage_text">Android ouvre ensuite un réglage : active l\'interrupteur. Sinon, il te demanderait de confirmer chaque photo rangée ou jetée.</string>
+    <string name="permission_private">Tes photos ne quittent jamais ton téléphone.</string>
+    <string name="permission_denied">TossIt a besoin de voir tes photos pour te les montrer. Ouvre les réglages, puis Autorisations → Photos et vidéos → Tout autoriser.</string>
+    <string name="allow">C\'est parti</string>
     <string name="open_settings">Ouvrir les réglages</string>
 
     <!-- Random -->
@@ -46,13 +51,13 @@
     <string name="pin_hint">Appui long sur un dossier pour l\'épingler en tête.</string>
     <string name="pause">Pause</string>
     <string name="play">Lecture</string>
-    <string name="all_files_title">Ranger dans n\'importe quel dossier ?</string>
-    <string name="all_files_text">Android ne laisse une galerie ranger les photos que dans DCIM et Pictures. Pour ranger vos médias dans n\'importe quel dossier (Download, WhatsApp, LocalSend…), activez « Accès à tous les fichiers » pour TossIt. Vous pourrez le changer plus tard dans les Paramètres.</string>
+    <string name="all_files_title">Ranger aussi dans tes autres dossiers ?</string>
+    <string name="all_files_text">Au départ, Android ne laisse TossIt ranger que dans les dossiers photo (Appareil photo, Images…). Pour ranger aussi dans Téléchargements, WhatsApp ou n\'importe quel autre dossier, active « Accès à tous les fichiers ». Tu pourras changer d\'avis dans les Paramètres.</string>
     <string name="all_files_open">Ouvrir l\'interrupteur</string>
     <string name="later">Plus tard</string>
     <string name="all_files_setting">Ranger dans tous les dossiers (accès à tous les fichiers)</string>
     <string name="all_files_on">Activé : tous les dossiers sont disponibles.</string>
-    <string name="all_files_off">Désactivé : DCIM, Pictures et Movies seulement.</string>
+    <string name="all_files_off">Désactivé : dossiers photo et vidéo seulement.</string>
     <string name="all_folders">Tous les dossiers</string>
     <string name="error_name_empty">Nom vide</string>
     <string name="error_name_slash">Caractère / interdit</string>

@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-14T14:59:53+00:00",
+  "title": "Design System: TossIt",
+  "extensions": {
+    "colorMeta": {
+      "brand-orange": {
+        "role": "primary",
+        "displayName": "Brand Orange",
+        "canonical": "#FF6A00",
+        "tonalRamp": [
+          "#4C2000",
+          "#853700",
+          "#BD4E00",
+          "#F56600",
+          "#FF8833",
+          "#FFAC70",
+          "#FFCFAD",
+          "#FFF0E5"
+        ]
+      },
+      "orange-solid": {
+        "role": "primary",
+        "displayName": "Download Orange",
+        "canonical": "#F25C00",
+        "tonalRamp": [
+          "#4C1D00",
+          "#853200",
+          "#BD4800",
+          "#F55D00",
+          "#FF8133",
+          "#FFA670",
+          "#FFCCAD",
+          "#FFEFE5"
+        ]
+      },
+      "orange-ink": {
+        "role": "primary",
+        "displayName": "Readable Orange",
+        "canonical": "#B84A00",
+        "tonalRamp": [
+          "#4C1F00",
+          "#853500",
+          "#BD4C00",
+          "#F56200",
+          "#FF8533",
+          "#FFAA70",
+          "#FFCEAD",
+          "#FFF0E5"
+        ]
+      },
+      "orange-ink-dark": {
+        "role": "primary",
+        "displayName": "Readable Orange (dark)",
+        "canonical": "#FF9A52",
+        "tonalRamp": [
+          "#4C2000",
+          "#853700",
+          "#BD4F00",
+          "#F56600",
+          "#FF8833",
+          "#FFAC70",
+          "#FFCFAD",
+          "#FFF0E5"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Peach",
+        "canonical": "#FFE4D3",
+        "tonalRamp": [
+          "#4C1E00",
+          "#853300",
+          "#BD4900",
+          "#F55F00",
+          "#FF8233",
+          "#FFA770",
+          "#FFCDAD",
+          "#FFEFE5"
+        ]
+      },
+      "peach-dark": {
+        "role": "secondary",
+        "displayName": "Peach (dark)",
+        "canonical": "#3A2214",
+        "tonalRamp": [
+          "#392114",
+          "#633A22",
+          "#8C5230",
+          "#B66B3F",
+          "#CB8C67",
+          "#DAAE95",
+          "#EAD1C2",
+          "#F8F1EC"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "#1A1410",
+        "tonalRamp": [
+          "#2F241D",
+          "#523F33",
+          "#755A48",
+          "#98755D",
+          "#B19481",
+          "#C9B4A7",
+          "#E0D4CC",
+          "#F5F2EF"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Warm Ink (dark)",
+        "canonical": "#F7EEE8",
+        "tonalRamp": [
+          "#392314",
+          "#623C22",
+          "#8C5531",
+          "#B66F3F",
+          "#CA8F68",
+          "#DAB195",
+          "#EAD2C2",
+          "#F8F1EC"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#5C524C",
+        "tonalRamp": [
+          "#2A2523",
+          "#49413C",
+          "#675C55",
+          "#86776F",
+          "#A3978F",
+          "#BEB6B1",
+          "#DAD5D2",
+          "#F3F2F1"
+        ]
+      },
+      "ink-soft-dark": {
+        "role": "neutral",
+        "displayName": "Soft Ink (dark)",
+        "canonical": "#C9BBB2",
+        "tonalRamp": [
+          "#2D2520",
+          "#4E4037",
+          "#6F5B4E",
+          "#907665",
+          "#AB9587",
+          "#C4B5AB",
+          "#DDD5CF",
+          "#F4F2F0"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7A7A7A",
+          "#999999",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Ground (dark)",
+        "canonical": "#120D0A",
+        "tonalRamp": [
+          "#31241B",
+          "#553E2F",
+          "#795843",
+          "#9D7257",
+          "#B6927C",
+          "#CCB2A3",
+          "#E2D3CB",
+          "#F6F1EF"
+        ]
+      },
+      "ground-2": {
+        "role": "neutral",
+        "displayName": "Warm Ground",
+        "canonical": "#FFF6F0",
+        "tonalRamp": [
+          "#4C1F00",
+          "#853500",
+          "#BD4B00",
+          "#F56200",
+          "#FF8533",
+          "#FFA970",
+          "#FFCEAD",
+          "#FFF0E5"
+        ]
+      },
+      "ground-2-dark": {
+        "role": "neutral",
+        "displayName": "Warm Ground (dark)",
+        "canonical": "#1C1410",
+        "tonalRamp": [
+          "#31231C",
+          "#543C30",
+          "#785645",
+          "#9C6F59",
+          "#B5907D",
+          "#CBB1A4",
+          "#E1D2CB",
+          "#F6F1EF"
+        ]
+      },
+      "dialog": {
+        "role": "neutral",
+        "displayName": "Dialog Surface",
+        "canonical": "#F3EDEA",
+        "tonalRamp": [
+          "#31231C",
+          "#543C30",
+          "#785645",
+          "#9C6F59",
+          "#B5907D",
+          "#CBB1A4",
+          "#E1D2CB",
+          "#F6F1EF"
+        ]
+      },
+      "dialog-dark": {
+        "role": "neutral",
+        "displayName": "Dialog Surface (dark)",
+        "canonical": "#2B2421",
+        "tonalRamp": [
+          "#2B2421",
+          "#4B3F3A",
+          "#6B5952",
+          "#8B746A",
+          "#A6948C",
+          "#C1B4AE",
+          "#DCD4D1",
+          "#F4F2F1"
+        ]
+      },
+      "dialog-ink": {
+        "role": "neutral",
+        "displayName": "Dialog Ink",
+        "canonical": "#1F1B18",
+        "tonalRamp": [
+          "#2B2621",
+          "#4B413A",
+          "#6A5D52",
+          "#8A786B",
+          "#A6978C",
+          "#C1B6AF",
+          "#DBD5D1",
+          "#F4F2F1"
+        ]
+      },
+      "dialog-ink-dark": {
+        "role": "neutral",
+        "displayName": "Dialog Ink (dark)",
+        "canonical": "#F1E7E1",
+        "tonalRamp": [
+          "#342318",
+          "#5A3C2A",
+          "#81563C",
+          "#A76F4E",
+          "#BE9074",
+          "#D2B19E",
+          "#E5D2C7",
+          "#F7F1EE"
+        ]
+      },
+      "dialog-action": {
+        "role": "neutral",
+        "displayName": "Dialog Action",
+        "canonical": "#8C4A1E",
+        "tonalRamp": [
+          "#3F210E",
+          "#6D3A17",
+          "#9B5221",
+          "#CA6B2B",
+          "#DB8C57",
+          "#E6AE89",
+          "#F1D1BC",
+          "#FAF1EA"
+        ]
+      },
+      "dialog-action-dark": {
+        "role": "neutral",
+        "displayName": "Dialog Action (dark)",
+        "canonical": "#FFB68A",
+        "tonalRamp": [
+          "#4C1D00",
+          "#853200",
+          "#BD4700",
+          "#F55C00",
+          "#FF8033",
+          "#FFA670",
+          "#FFCCAD",
+          "#FFEFE5"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#EADFD8",
+        "tonalRamp": [
+          "#32241B",
+          "#563E2E",
+          "#7B5842",
+          "#9F7256",
+          "#B8927A",
+          "#CDB3A2",
+          "#E2D3CA",
+          "#F6F1EE"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#34271F",
+        "tonalRamp": [
+          "#30241D",
+          "#533E32",
+          "#765946",
+          "#99735B",
+          "#B3937F",
+          "#CAB3A6",
+          "#E1D4CC",
+          "#F5F1EF"
+        ]
+      },
+      "photo-frame": {
+        "role": "neutral",
+        "displayName": "Photo Frame",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7A7A7A",
+          "#999999",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "'Toss' in ink, 'It' in brand orange, beside the app icon."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "The single page headline; key phrase in brand orange."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step names."
+      },
+      "cta": {
+        "displayName": "CTA",
+        "purpose": "Download pill and toss stamp (stamp uppercase, +0.04em)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions, max ~48ch."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Facts line, captions, tips, dialog replica text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Language toggle, gesture captions, replica actions."
+      },
+      "dialog-title": {
+        "displayName": "Dialog Title",
+        "purpose": "Android replica titles, Material 3 Regular weight."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 18px 40px -18px rgba(20,12,8,.35), 0 2px 6px rgba(20,12,8,.08)",
+        "purpose": "Photo-cards and Android replicas (light)."
+      },
+      {
+        "name": "float-dark",
+        "value": "0 18px 40px -18px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.4)",
+        "purpose": "Same, dark theme."
+      },
+      {
+        "name": "pill",
+        "value": "0 12px 24px -12px rgba(20,12,8,.45)",
+        "purpose": "Download pill at rest."
+      },
+      {
+        "name": "pill-hover",
+        "value": "0 16px 28px -12px rgba(20,12,8,.5)",
+        "purpose": "Download pill on hover."
+      },
+      {
+        "name": "stamp",
+        "value": "0 8px 18px -8px rgba(20,12,8,.45)",
+        "purpose": "Toss stamp."
+      },
+      {
+        "name": "ground-halo",
+        "value": "0 0 0 6px var(--ground-2)",
+        "purpose": "Step number cuts a gap in the dashed thread."
+      }
+    ],
+    "motion": [
+      {
+        "name": "pill-lift",
+        "value": "transform .2s cubic-bezier(.2,.9,.3,1.2)",
+        "purpose": "Download pill hover lift (-2px) with slight overshoot; press = translateY(1px) scale(.99)."
+      },
+      {
+        "name": "deck-toss",
+        "value": "520ms cubic-bezier(.4,0,.9,.6)",
+        "purpose": "Top card exits 520px in the gesture direction, rotating dx*28+dy*8 deg, fading to .2."
+      },
+      {
+        "name": "deck-settle",
+        "value": "450ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Stack re-lays after a toss or a short drag."
+      },
+      {
+        "name": "deck-autoplay",
+        "value": "2400ms interval",
+        "purpose": "Auto-toss up, down, right; stops permanently on first touch; paused while tab hidden."
+      },
+      {
+        "name": "stamp-pop",
+        "value": "900ms ease-out",
+        "purpose": "Action stamp scales .6 to 1, holds, fades."
+      },
+      {
+        "name": "breathe",
+        "value": "1.8s ease-in-out infinite",
+        "purpose": "Tap ring and settings switch: opacity 1 to .35, scale 1 to 1.08."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Disables auto-toss, breathing rings/switch and smooth scroll; user-driven tosses still animate."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "900px",
+        "purpose": "Two-column hero and steps."
+      },
+      {
+        "name": "desk-qr",
+        "value": "(hover: hover) and (pointer: fine) and (min-width: 900px)",
+        "purpose": "Shows the QR phone hand-off."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Download Pill",
+      "kind": "button",
+      "refersTo": "button-download",
+      "description": "The single primary action: full-width orange pill, at least 56px tall (built at 64px).",
+      "html": "<a class=\"ds-get\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\"><path d=\"M12 4v12m0 0-5-5m5 5 5-5M5 20h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>Télécharger TossIt</span></a>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-get{display:flex;align-items:center;justify-content:center;gap:.7rem;width:min(100%,26rem);min-height:64px;background:var(--orange-solid);color:#fff;text-decoration:none;font:900 1.25rem/1 Roboto,system-ui,sans-serif;letter-spacing:-.01em;border-radius:999px;box-shadow:0 12px 24px -12px rgba(20,12,8,.45);transition:transform .2s cubic-bezier(.2,.9,.3,1.2),box-shadow .2s}.ds-get:hover{transform:translateY(-2px);box-shadow:0 16px 28px -12px rgba(20,12,8,.5)}.ds-get:active{transform:translateY(1px) scale(.99)}.ds-get:focus-visible{outline:3px solid var(--orange);outline-offset:3px}"
+    },
+    {
+      "name": "Language Toggle",
+      "kind": "nav",
+      "refersTo": "lang-toggle-active",
+      "description": "FR/EN segmented pill in the header; active segment filled peach.",
+      "html": "<div class=\"ds-lang\" role=\"group\"><button aria-pressed=\"true\">FR</button><button aria-pressed=\"false\">EN</button></div>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-lang{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px}.ds-lang button{font:500 .875rem/1 Roboto,sans-serif;letter-spacing:.02em;border:0;background:none;color:var(--ink-soft);padding:.55rem .8rem;border-radius:999px;cursor:pointer;min-height:40px}.ds-lang button[aria-pressed=true]{background:var(--peach);color:var(--ink)}.ds-lang button:hover{color:var(--ink)}.ds-lang button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}"
+    },
+    {
+      "name": "Android Dialog Replica",
+      "kind": "card",
+      "refersTo": "dialog-replica",
+      "description": "Material 3 dialog shown in advance, with the action to touch ringed in breathing orange.",
+      "html": "<div class=\"ds-dialog\"><p class=\"ds-dt\">Télécharger quand même ?</p><p class=\"ds-db\">Ce type de fichier peut endommager votre appareil. TossIt.apk</p><div class=\"ds-da\"><span class=\"ds-btn\">Annuler</span><span class=\"ds-btn ds-tap\">Télécharger</span></div></div>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-dialog{max-width:21rem;background:var(--dialog);color:var(--dialog-ink);border-radius:28px;padding:1.4rem 1.4rem 1rem;box-shadow:var(--shadow);font-size:.9375rem;line-height:1.45}.ds-dt{font-size:1.3rem;line-height:1.25;margin:0 0 .7rem;font-weight:400}.ds-db{margin:0 0 1.2rem;opacity:.85}.ds-da{display:flex;justify-content:flex-end;gap:.3rem}.ds-btn{font:500 .9375rem/1 Roboto,sans-serif;padding:.7rem .9rem;border-radius:999px;color:#8C4A1E}.ds-tap{position:relative}.ds-tap::after{content:'';position:absolute;inset:-5px;border-radius:999px;border:3px solid var(--orange);animation:ds-breathe 1.8s ease-in-out infinite}@keyframes ds-breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){.ds-tap::after,.ds-switch{animation:none}}"
+    },
+    {
+      "name": "Settings Replica",
+      "kind": "card",
+      "refersTo": "settings-replica",
+      "description": "Android 'Install unknown apps' screen with the switch to turn on, outlined in breathing orange.",
+      "html": "<div class=\"ds-set\"><p class=\"ds-sh\">← Installer des applis inconnues</p><p class=\"ds-sa\">Ton navigateur (Chrome…)</p><div class=\"ds-tg\"><span>Autoriser depuis cette source</span><span class=\"ds-switch\"></span></div></div>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-set{max-width:21rem;background:var(--ground);color:var(--dialog-ink);border:1px solid var(--line);border-radius:22px;padding:1rem 1.2rem;box-shadow:var(--shadow);font-size:.9375rem}.ds-sh{font-size:1.15rem;margin:0 0 1rem}.ds-sa{font-weight:500;margin:0 0 .4rem}.ds-tg{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 0 .2rem;border-top:1px solid rgba(127,100,85,.25)}.ds-switch{width:52px;height:32px;border-radius:999px;background:var(--orange);position:relative;flex:none;outline:3px solid var(--orange);outline-offset:4px;animation:ds-breathe 1.8s ease-in-out infinite}.ds-switch::after{content:'';position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}@keyframes ds-breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){.ds-tap::after,.ds-switch{animation:none}}"
+    },
+    {
+      "name": "Step Thread",
+      "kind": "custom",
+      "refersTo": "step-number",
+      "description": "Numbered installation steps hung on a dashed orange spine.",
+      "html": "<ol class=\"ds-steps\"><li><span class=\"ds-num\">1</span><h3>Télécharge</h3><p>Touche le bouton orange.</p></li><li><span class=\"ds-num\">2</span><h3>Autorise ton navigateur</h3><p>Touche « Paramètres ».</p></li></ol>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-steps{list-style:none;margin:0;padding:0;position:relative;background:var(--ground-2);color:var(--ink)}.ds-steps::before{content:'';position:absolute;left:1.45rem;top:1rem;bottom:2rem;width:4px;border-radius:4px;background:repeating-linear-gradient(var(--orange) 0 14px,transparent 14px 22px)}.ds-steps li{position:relative;padding-left:4.4rem;padding-bottom:3.2rem}.ds-steps li:last-child{padding-bottom:0}.ds-num{position:absolute;left:0;top:0;width:3rem;height:3rem;border-radius:50%;display:grid;place-items:center;background:var(--orange-solid);color:#fff;font:900 1.4rem/1 Roboto,sans-serif;box-shadow:0 0 0 6px var(--ground-2)}.ds-steps h3{font-weight:900;letter-spacing:-.02em;font-size:1.6rem;line-height:1.1;margin:.35rem 0 .5rem}.ds-steps p{margin:0}"
+    },
+    {
+      "name": "Gesture Compass",
+      "kind": "custom",
+      "description": "Tilted framed photo with the four gestures at the cardinal points.",
+      "html": "<div class=\"ds-compass\"><div class=\"ds-dir\" style=\"grid-area:1/2\"><svg viewBox=\"0 0 24 24\" width=\"35\" height=\"35\"><path d=\"M12 20V5m0 0-6 6m6-6 6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong>Ranger</strong><span>dans un dossier</span></div><div class=\"ds-dir\" style=\"grid-area:2/1\"><svg viewBox=\"0 0 24 24\" width=\"35\" height=\"35\"><path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z\" fill=\"currentColor\"/></svg><strong>Favori</strong><span>double toucher</span></div><div class=\"ds-mid\" style=\"grid-area:2/2\"><svg viewBox=\"0 0 120 160\" width=\"100%\" height=\"100%\"><rect width=\"120\" height=\"160\" fill=\"#BFE3F2\"/><circle cx=\"86\" cy=\"44\" r=\"15\" fill=\"#FFB020\"/><path d=\"M0 120 L38 66 L62 98 L80 78 L120 124 V160 H0Z\" fill=\"#3E7C5A\"/><path d=\"M0 132 Q60 116 120 134 V160 H0Z\" fill=\"#2F6347\"/></svg></div><div class=\"ds-dir\" style=\"grid-area:2/3\"><svg viewBox=\"0 0 24 24\" width=\"35\" height=\"35\"><path d=\"M4 12h15m0 0-6-6m6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong>Suivante</strong><span>glisser sur le côté</span></div><div class=\"ds-dir\" style=\"grid-area:3/2\"><svg viewBox=\"0 0 24 24\" width=\"35\" height=\"35\"><path d=\"M12 4v15m0 0-6-6m6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong>Jeter</strong><span>à la corbeille</span></div></div>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-compass{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:.6rem 1rem;max-width:30rem;color:var(--ink)}.ds-mid{width:8.5rem;aspect-ratio:3/4;border-radius:18px;border:5px solid #fff;overflow:hidden;box-shadow:var(--shadow);rotate:-4deg}.ds-dir{display:grid;justify-items:center;gap:.25rem;text-align:center}.ds-dir svg{color:var(--orange)}.ds-dir strong{font-weight:900;font-size:1.05rem;letter-spacing:-.01em}.ds-dir span{font-size:.875rem;color:var(--ink-soft);max-width:13ch;line-height:1.3}"
+    },
+    {
+      "name": "Privacy Band",
+      "kind": "custom",
+      "refersTo": "privacy-band",
+      "description": "The only full-bleed orange section: ink headline and ink pill chips with peach text.",
+      "html": "<section class=\"ds-priv\"><svg viewBox=\"0 0 24 24\" width=\"48\" height=\"48\"><rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"15.5\" r=\"1.6\" fill=\"currentColor\"/></svg><h2>Tes photos restent chez toi.</h2><p>Rien n’est envoyé, nulle part.</p><ul><li>Pas de compte</li><li>Pas de pub</li><li>Pas d’Internet</li></ul></section>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-priv{background:var(--orange);color:#1A1410;padding:3.6rem 1.25rem;display:grid;gap:1rem}.ds-priv h2{font-weight:900;letter-spacing:-.03em;line-height:1.02;font-size:2.4rem;margin:0}.ds-priv p{margin:0;font-size:1.125rem;color:#2A1A0E}.ds-priv ul{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}.ds-priv li{background:#1A1410;color:#FFE4D3;border-radius:999px;padding:.5rem .9rem;font-weight:500;font-size:.9375rem}"
+    },
+    {
+      "name": "Photo-Card Deck",
+      "kind": "custom",
+      "refersTo": "photo-card",
+      "description": "Signature: stacked tilted photo-cards; the top one tosses itself up, down and sideways (static snapshot here; hover lifts the top card).",
+      "html": "<div class=\"ds-deck\"><div class=\"ds-card\" style=\"transform:translate(-50%,-50%) translate(18px,15px) rotate(-7deg) scale(.91)\"><svg viewBox=\"0 0 120 160\" width=\"100%\" height=\"100%\"><rect width=\"120\" height=\"160\" fill=\"#BFE3F2\"/><circle cx=\"86\" cy=\"44\" r=\"15\" fill=\"#FFB020\"/><path d=\"M0 120 L38 66 L62 98 L80 78 L120 124 V160 H0Z\" fill=\"#3E7C5A\"/><path d=\"M0 132 Q60 116 120 134 V160 H0Z\" fill=\"#2F6347\"/></svg></div><div class=\"ds-card\" style=\"transform:translate(-50%,-50%) translate(12px,10px) rotate(5deg) scale(.94)\"><svg viewBox=\"0 0 120 160\" width=\"100%\" height=\"100%\"><rect width=\"120\" height=\"160\" fill=\"#BFE3F2\"/><circle cx=\"86\" cy=\"44\" r=\"15\" fill=\"#FFB020\"/><path d=\"M0 120 L38 66 L62 98 L80 78 L120 124 V160 H0Z\" fill=\"#3E7C5A\"/><path d=\"M0 132 Q60 116 120 134 V160 H0Z\" fill=\"#2F6347\"/></svg></div><div class=\"ds-card\" style=\"transform:translate(-50%,-50%) translate(6px,5px) rotate(-3deg) scale(.97)\"><svg viewBox=\"0 0 120 160\" width=\"100%\" height=\"100%\"><rect width=\"120\" height=\"160\" fill=\"#BFE3F2\"/><circle cx=\"86\" cy=\"44\" r=\"15\" fill=\"#FFB020\"/><path d=\"M0 120 L38 66 L62 98 L80 78 L120 124 V160 H0Z\" fill=\"#3E7C5A\"/><path d=\"M0 132 Q60 116 120 134 V160 H0Z\" fill=\"#2F6347\"/></svg></div><div class=\"ds-card ds-top\" style=\"transform:translate(-50%,-50%) rotate(2deg)\"><svg viewBox=\"0 0 120 160\" width=\"100%\" height=\"100%\"><rect width=\"120\" height=\"160\" fill=\"#BFE3F2\"/><circle cx=\"86\" cy=\"44\" r=\"15\" fill=\"#FFB020\"/><path d=\"M0 120 L38 66 L62 98 L80 78 L120 124 V160 H0Z\" fill=\"#3E7C5A\"/><path d=\"M0 132 Q60 116 120 134 V160 H0Z\" fill=\"#2F6347\"/></svg></div></div>",
+      "css": ":host{--orange:#FF6A00;--orange-solid:#F25C00;--orange-ink:#B84A00;--peach:#FFE4D3;--ink:#1A1410;--ink-soft:#5C524C;--ground:#FFFFFF;--ground-2:#FFF6F0;--dialog:#F3EDEA;--dialog-ink:#1F1B18;--line:#EADFD8;--shadow:0 18px 40px -18px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.08);font-family:Roboto,system-ui,sans-serif;}.ds-deck{position:relative;height:20rem;width:min(100%,26rem)}.ds-card{position:absolute;left:50%;top:50%;width:12rem;aspect-ratio:3/4;border-radius:22px;overflow:hidden;background:#fff;border:6px solid #fff;box-shadow:var(--shadow);cursor:grab;transition:transform .45s cubic-bezier(.2,.8,.2,1)}.ds-top:hover{transform:translate(-50%,-62%) rotate(2deg)!important}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Friendly Walkthrough",
+    "overview": "TossIt's web surface is a reassuring installation manual dressed in the app's own playful orange. It shows every intimidating Android window in advance, exactly as it will appear, and circles the one button to touch. The voice is lively and light, never \"pro\": heavy Black-weight Roboto headlines, a full-width orange pill to download, and a deck of tilted photo-cards that throws itself around to prove what the app does before a word is read.\n\nThe system is mobile-first and single-column, warm-neutral (white and a near-black brown ink, never pure grey), with peach containers and one orange that carries both action and path. Depth is soft and photographic: cards and replicas float on long diffuse shadows, and the rest of the page stays flat. It deliberately refuses the \"hero + button + row of feature cards\" template; content is a numbered thread, a gesture compass and a single full-bleed privacy statement.\n\nThe palette derives from the Android app theme (`app/src/main/java/app/tossit/ui/Theme.kt`): brand orange `#FF6A00`, peach container `#FFE4D3`. On the web, dark mode keeps orange as its accent and warms every neutral toward brown; it does not adopt the app's violet dark accent (see Colors).",
+    "keyCharacteristics": [
+      "One orange for action and path; peach for selection and containers.",
+      "Roboto only, self-hosted at 400 / 500 / 900; headlines and wordmark in Black with tight tracking.",
+      "Faithful Material 3 replicas of real Android dialogs, with the target action ringed in breathing orange.",
+      "Photo-cards with a white frame, 22px corners and the app icon's tilt.",
+      "Soft diffuse shadows on floating objects only; sections separated by tone and hairlines.",
+      "Light and dark from the same token names via `prefers-color-scheme`."
+    ],
+    "rules": [
+      {
+        "name": "The One Orange Rule",
+        "body": "Orange means \"this is the way\": the action, the path, the place to touch. It is not decoration; no orange backgrounds behind body copy except the single privacy band.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Neutral Rule",
+        "body": "Neutrals carry a brown tint (`#1A1410`, `#FFF6F0`, `#120D0A`). No pure greys, no pure black.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black Weight Rule",
+        "body": "Every heading, number and button label is weight 900 with negative tracking; every running sentence is 400. Weight 500 is reserved for small labels and replica UI.",
+        "section": "typography"
+      },
+      {
+        "name": "The Native Replica Rule",
+        "body": "Inside an Android replica, typography follows Material 3, not the page's brand voice: Regular titles, Medium text buttons.",
+        "section": "typography"
+      },
+      {
+        "name": "The Things Float Rule",
+        "body": "Only representations of phone objects cast shadows. Sections, text and icons never do.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep one primary action per viewport: the orange download pill, at least 56px tall and full width on phones.",
+      "**Do** show any system window the visitor will meet as a faithful Material 3 replica, with the exact button to touch ringed in brand orange.",
+      "**Do** put white text only on `orange-solid` and only at Black weight, 19px or larger; use `orange-ink` for orange text on the ground.",
+      "**Do** use warm brown-tinted neutrals and define every color as a token with a dark-mode counterpart.",
+      "**Do** frame photo-cards in white with 22px corners and a slight tilt, and use drawn illustrations rather than real people's photos.",
+      "**Do** honour `prefers-reduced-motion` by stopping every looping animation."
+    ],
+    "donts": [
+      "**Don't** use the \"hero + button + row of feature cards\" layout; explain features through gestures and the step thread.",
+      "**Don't** put white text on brand orange `#FF6A00` (2.9:1).",
+      "**Don't** add shadows to sections, text or icons; only phone objects float.",
+      "**Don't** introduce a second typeface or weights other than 400, 500 and 900.",
+      "**Don't** use jargon such as \"APK\" or \"sideload\" in visible copy.",
+      "**Don't** show testimonials, ratings or user counts; none exist."
+    ]
+  }
+}
