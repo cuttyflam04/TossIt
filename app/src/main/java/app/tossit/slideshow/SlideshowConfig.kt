@@ -20,7 +20,8 @@ data class SlideshowConfig(
     val photoSeconds: Int = 5,
     val videoMaxSeconds: Int? = null, // null = vidéo lue en entier
     val length: SlideLength = SlideLength.Loop,
-    val fade: Boolean = true,
+    val transition: SlideTransition = SlideTransition.RANDOM,
+    val slowMotion: Boolean = true, // Ken Burns sur les photos
 )
 
 /** Filtre par type, mélange ou trie par date, tronque pour Count. Minutes et Loop sont gérés par le lecteur. */
@@ -56,7 +57,8 @@ fun SlideshowConfig.toJson(): String = JSONObject()
             SlideLength.Loop -> "loop"
         },
     )
-    .put("fade", fade)
+    .put("transition", transition.name)
+    .put("slowMotion", slowMotion)
     .toString()
 
 /** Réglages par défaut si le JSON est absent ou illisible. */
@@ -76,7 +78,10 @@ fun slideshowConfigFromJson(json: String?): SlideshowConfig {
                 "minutes" -> SlideLength.Minutes(value.toInt())
                 else -> SlideLength.Loop
             },
-            fade = o.getBoolean("fade"),
+            // Avant la 1.2 : « fade » seul. « Aucune » choisie explicitement est gardée ; le fondu par défaut passe au nouveau défaut.
+            transition = o.optString("transition").takeIf { it.isNotEmpty() }?.let(SlideTransition::valueOf)
+                ?: if (o.optBoolean("fade", true)) SlideTransition.RANDOM else SlideTransition.NONE,
+            slowMotion = o.optBoolean("slowMotion", true),
         )
     } catch (e: Exception) {
         SlideshowConfig()

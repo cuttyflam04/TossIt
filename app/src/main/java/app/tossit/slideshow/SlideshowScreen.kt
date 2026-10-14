@@ -7,6 +7,8 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
@@ -148,7 +150,7 @@ fun SlideshowForm(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Vitrine : l'aperçu montre l'effet des réglages ; Lancer reste visible sans défiler.
-        PreviewCard(preview, config.fade, onLaunch)
+        PreviewCard(preview, config, onLaunch)
         Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Icon(TossItIcons.Play, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -199,9 +201,25 @@ fun SlideshowForm(
         ) { onChange(config.copy(videoMaxSeconds = it)) }
         Choices(
             stringResource(R.string.slide_transition),
-            listOf(stringResource(R.string.slide_fade) to true, stringResource(R.string.slide_none) to false),
-            config.fade,
-        ) { onChange(config.copy(fade = it)) }
+            listOf(
+                R.string.tr_random to SlideTransition.RANDOM,
+                R.string.tr_toss to SlideTransition.TOSS,
+                R.string.tr_table to SlideTransition.TABLE,
+                R.string.tr_cube to SlideTransition.CUBE,
+                R.string.tr_flip to SlideTransition.FLIP,
+                R.string.tr_dive to SlideTransition.DIVE,
+                R.string.tr_iris to SlideTransition.IRIS,
+                R.string.tr_flash to SlideTransition.FLASH,
+                R.string.tr_crossfade to SlideTransition.CROSSFADE,
+                R.string.slide_fade to SlideTransition.FADE,
+                R.string.slide_none to SlideTransition.NONE,
+            ).map { (label, value) -> stringResource(label) to value },
+            config.transition,
+        ) { onChange(config.copy(transition = it)) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.slide_slow_motion), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Switch(checked = config.slowMotion, onCheckedChange = { onChange(config.copy(slowMotion = it)) })
+        }
         Group(stringResource(R.string.slide_group_length))
         Choices(
             stringResource(R.string.slide_length),
@@ -232,11 +250,27 @@ private fun summary(config: SlideshowConfig): String = listOf(
     ),
     stringResource(if (config.shuffle) R.string.slide_order_random else R.string.slide_order_chrono),
     stringResource(R.string.seconds, config.photoSeconds),
+    stringResource(config.transition.label),
 ).joinToString(" · ")
+
+private val SlideTransition.label
+    get() = when (this) {
+        SlideTransition.RANDOM -> R.string.tr_random
+        SlideTransition.TOSS -> R.string.tr_toss
+        SlideTransition.TABLE -> R.string.tr_table
+        SlideTransition.CUBE -> R.string.tr_cube
+        SlideTransition.FLIP -> R.string.tr_flip
+        SlideTransition.DIVE -> R.string.tr_dive
+        SlideTransition.IRIS -> R.string.tr_iris
+        SlideTransition.FLASH -> R.string.tr_flash
+        SlideTransition.CROSSFADE -> R.string.tr_crossfade
+        SlideTransition.FADE -> R.string.slide_fade
+        SlideTransition.NONE -> R.string.slide_none
+    }
 
 /** Petit diaporama muet de vos photos, avec la transition choisie ; le toucher lance le vrai. */
 @Composable
-private fun PreviewCard(items: List<MediaItem>?, fade: Boolean, onLaunch: () -> Unit) {
+private fun PreviewCard(items: List<MediaItem>?, config: SlideshowConfig, onLaunch: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(4f / 3).clip(RoundedCornerShape(28.dp)).background(Color.Black),
         contentAlignment = Alignment.Center,
@@ -259,7 +293,18 @@ private fun PreviewCard(items: List<MediaItem>?, fade: Boolean, onLaunch: () -> 
                 }
                 val context = LocalContext.current
                 LaunchedEffect(tick) { prefetch(context, listOf(items[(tick + 1) % items.size])) }
-                SlideStage(items[tick % items.size], tick, fade, soundOn = false, paused = false, modifier = Modifier.fillMaxSize())
+                key(items) { // nouvelle liste : la scène repart de zéro
+                    SlideStage(
+                        item = items[tick % items.size],
+                        tick = tick,
+                        transition = config.transition,
+                        slowMotion = config.slowMotion,
+                        slideMs = PREVIEW_SLIDE_MS,
+                        soundOn = false,
+                        paused = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 Box(Modifier.matchParentSize().clickable(onClick = onLaunch)) // au-dessus : pas de zoom ni de geste sur l'aperçu
             }
         }
@@ -268,28 +313,7 @@ private fun PreviewCard(items: List<MediaItem>?, fade: Boolean, onLaunch: () -> 
 
 private const val PREVIEW_SLIDE_MS = 2_500L
 
-/** Une diapo et sa transition : partagée par le diaporama et l'aperçu. [onEnded] reçoit le numéro de la diapo finie. */
-@Composable
-private fun SlideStage(
-    item: MediaItem,
-    tick: Int,
-    fade: Boolean,
-    soundOn: Boolean,
-    paused: Boolean,
-    modifier: Modifier = Modifier,
-    onEnded: (slideTick: Int) -> Unit = {},
-) {
-    Crossfade(targetState = tick to item, animationSpec = tween(if (fade) Motion.LONG else 0), label = "slide", modifier = modifier) { (slideTick, shown) ->
-        MediaView(
-            item = shown,
-            soundOn = soundOn,
-            modifier = Modifier.fillMaxSize(),
-            loop = false,
-            paused = paused,
-            onEnded = { onEnded(slideTick) },
-        )
-    }
-}
+
 
 /** Plein écran, écran maintenu allumé. Un toucher met en pause et affiche les contrôles. */
 @Composable
@@ -299,9 +323,11 @@ fun SlideshowPlayer(show: Slideshow, onExit: () -> Unit, modifier: Modifier = Mo
     var index by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) } // change à chaque diapo, même si le média se répète
     var paused by remember { mutableStateOf(false) }
+    var lastStep by remember { mutableIntStateOf(1) } // sens du dernier passage, pour les transitions
     val latestOnExit by rememberUpdatedState(onExit)
 
     fun go(step: Int) {
+        lastStep = step
         val next = index + step
         when {
             next < 0 -> index = 0
@@ -356,10 +382,13 @@ fun SlideshowPlayer(show: Slideshow, onExit: () -> Unit, modifier: Modifier = Mo
         SlideStage(
             item = item,
             tick = tick,
-            fade = cfg.fade,
+            transition = cfg.transition,
+            slowMotion = cfg.slowMotion,
+            slideMs = cfg.photoSeconds * 1000L + 800,
             soundOn = show.soundOn,
             paused = paused,
             modifier = Modifier.fillMaxSize(),
+            step = lastStep,
             onEnded = { slideTick -> if (slideTick == tick && !paused) go(1) },
         )
         // Toucher : pause au centre ; en « Toucher un bord », tiers gauche/droit = précédent/suivant.

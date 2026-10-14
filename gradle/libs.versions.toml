@@ -13,6 +13,8 @@ media3 = "1.11.1"
 datastore = "1.2.1"
 
 [libraries]
+# Tests unitaires seulement : le vrai org.json (celui d'Android n'est qu'un bouchon hors appareil).
+org-json = { group = "org.json", name = "json", version = "20240303" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

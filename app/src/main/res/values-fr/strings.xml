@@ -107,6 +107,16 @@
     <string name="slide_count">%1$d médias</string>
     <string name="slide_minutes">%1$d min</string>
     <string name="slide_transition">Transition</string>
+    <string name="tr_random">Au hasard</string>
+    <string name="tr_toss">Lancer</string>
+    <string name="tr_table">Sur la table</string>
+    <string name="tr_cube">Cube</string>
+    <string name="tr_flip">Retourner</string>
+    <string name="tr_dive">Plongée</string>
+    <string name="tr_iris">Iris</string>
+    <string name="tr_flash">Flash</string>
+    <string name="tr_crossfade">Fondu enchaîné</string>
+    <string name="slide_slow_motion">Mouvement lent sur les photos</string>
     <string name="slide_fade">Fondu</string>
     <string name="slide_none">Aucune</string>
     <string name="slide_empty">Aucun média à montrer avec ces réglages.</string>

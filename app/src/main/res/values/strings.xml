@@ -110,6 +110,16 @@
     <string name="slide_count">%1$d items</string>
     <string name="slide_minutes">%1$d min</string>
     <string name="slide_transition">Transition</string>
+    <string name="tr_random">Random</string>
+    <string name="tr_toss">Toss</string>
+    <string name="tr_table">On the table</string>
+    <string name="tr_cube">Cube</string>
+    <string name="tr_flip">Flip</string>
+    <string name="tr_dive">Dive</string>
+    <string name="tr_iris">Iris</string>
+    <string name="tr_flash">Flash</string>
+    <string name="tr_crossfade">Crossfade</string>
+    <string name="slide_slow_motion">Slow motion on photos</string>
     <string name="slide_fade">Fade</string>
     <string name="slide_none">None</string>
     <string name="slide_empty">Nothing to show with these settings.</string>
