@@ -228,3 +228,25 @@ Deux modules de logique et des écrans.
 - *(Abandonné le 2026-10-10)* **Rognage intelligent** (essai) : bouton « Détecter » qui place le cadre sur l'image contenue dans une capture d'écran, par une détection simple sans bibliothèque. Gardé seulement s'il est fiable.
 - **Widget** d'écran d'accueil : une photo au hasard parmi les favoris (à défaut, les dossiers sélectionnés), qui change toutes les heures et au toucher d'une flèche ; toucher la photo l'ouvre dans TossIt. Sans bibliothèque (RemoteViews).
 - **Version** : versionName 1.1, versionCode 2.
+
+## 13. Version 1.2 (décidée le 2026-10-14)
+
+Retour d'un bêta-testeur : le diaporama est sous-travaillé. La création de vidéos, les nouvelles transitions et la relance par l'onglet ont été étudiées, puis écartées pour garder l'app légère, rapide et simple. La création de vidéos ferait de TossIt un logiciel de montage, et Google Photos ou la Galerie Samsung le font déjà. La 1.2 se limite à **l'écran vitrine du Slideshow**.
+
+De haut en bas :
+- **Aperçu vivant.**
+  - C'est un cadre aux coins arrondis. Il fait défiler jusqu'à 8 photos, prises selon la source et le type choisis (photos seulement : si le type est « Vidéos », l'aperçu montre le message vide).
+  - Il utilise la transition en cours (Fondu ou Aucune), sans le son, et se met à jour quand un réglage change.
+  - S'il n'y a rien à montrer, il affiche le message existant « Aucun média à montrer avec ces réglages ».
+- **Bouton « Lancer »**, grand, visible sans défiler.
+- **Résumé en une ligne**, par exemple « Favoris · Photos et vidéos · Au hasard · 5 s ».
+- **Les réglages existants**, inchangés, en trois groupes titrés :
+  - *Quoi* : source, type ;
+  - *Comment* : ordre, durée par photo, durée des vidéos, transition ;
+  - *Combien* : longueur.
+
+Code : l'affichage d'une diapo (le média et sa transition) devient un composant partagé entre le diaporama et l'aperçu. Le comportement du diaporama ne change pas.
+
+Tests : des tests unitaires couvrent la fabrication du résumé et le choix des photos de l'aperçu ; une checklist est vérifiée sur le téléphone.
+
+Version : versionName 1.2, versionCode 6.
