@@ -61,6 +61,8 @@ fun Wordmark(modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typ
             append("Toss")
             withStyle(SpanStyle(color = accent)) { append("It") }
         },
+        // Couleur explicite : hors d'un Surface (écran d'autorisations), le noir par défaut disparaît en thème sombre.
+        color = MaterialTheme.colorScheme.onSurface,
         style = style.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.02).em),
         modifier = modifier,
     )
