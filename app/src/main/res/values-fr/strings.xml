@@ -84,6 +84,9 @@
     <string name="no_favorites">Aucun favori. Double-tape un média dans Random.</string>
 
     <!-- Diaporama -->
+    <string name="slide_group_what">Quoi</string>
+    <string name="slide_group_how">Comment</string>
+    <string name="slide_group_length">Combien</string>
     <string name="slide_source">Source</string>
     <string name="slide_source_folders">Dossiers sélectionnés dans Random</string>
     <string name="slide_source_favorites">Favoris</string>

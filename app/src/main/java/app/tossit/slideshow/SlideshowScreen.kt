@@ -6,6 +6,15 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -86,14 +95,16 @@ class SlideshowViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settings.setSlideshowConfig(config) }
     }
 
-    /** Liste vide si rien ne correspond aux réglages. */
-    suspend fun prepare(config: SlideshowConfig): Slideshow {
-        val items = when (config.source) {
-            SlideSource.FAVORITES -> repo.favorites()
-            SlideSource.FOLDERS -> repo.media(settings.selectedFolders.first())
-        }
-        return Slideshow(buildSequence(items, config, Random), config, settings.videoSoundOn.first(), settings.navMode.first())
+    private suspend fun items(source: SlideSource) = when (source) {
+        SlideSource.FAVORITES -> repo.favorites()
+        SlideSource.FOLDERS -> repo.media(settings.selectedFolders.first())
     }
+
+    /** Liste vide si rien ne correspond aux réglages. */
+    suspend fun prepare(config: SlideshowConfig): Slideshow =
+        Slideshow(buildSequence(items(config.source), config, Random), config, settings.videoSoundOn.first(), settings.navMode.first())
+
+    suspend fun preview(config: SlideshowConfig): List<MediaItem> = previewItems(items(config.source), config, Random)
 }
 
 @Composable
@@ -101,10 +112,13 @@ fun SlideshowScreen(onLaunch: (Slideshow) -> Unit, modifier: Modifier = Modifier
     val config by vm.config.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var empty by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<List<MediaItem>?>(null) }
     val cfg = config ?: return
+    LaunchedEffect(cfg.source, cfg.type, cfg.shuffle) { preview = vm.preview(cfg) }
 
     SlideshowForm(
         config = cfg,
+        preview = preview,
         empty = empty,
         onChange = {
             empty = false
@@ -123,6 +137,7 @@ fun SlideshowScreen(onLaunch: (Slideshow) -> Unit, modifier: Modifier = Modifier
 @Composable
 fun SlideshowForm(
     config: SlideshowConfig,
+    preview: List<MediaItem>?,
     empty: Boolean,
     onChange: (SlideshowConfig) -> Unit,
     onLaunch: () -> Unit,
@@ -132,6 +147,22 @@ fun SlideshowForm(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Vitrine : l'aperçu montre l'effet des réglages ; Lancer reste visible sans défiler.
+        PreviewCard(preview, config.fade, onLaunch)
+        Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Icon(TossItIcons.Play, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.slide_start), style = MaterialTheme.typography.titleMedium)
+        }
+        if (empty) Text(stringResource(R.string.slide_empty), color = MaterialTheme.colorScheme.error)
+        Text(
+            summary(config),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Group(stringResource(R.string.slide_group_what))
         Choices(
             stringResource(R.string.slide_source),
             listOf(
@@ -149,6 +180,7 @@ fun SlideshowForm(
             ),
             config.type,
         ) { onChange(config.copy(type = it)) }
+        Group(stringResource(R.string.slide_group_how))
         Choices(
             stringResource(R.string.slide_order),
             listOf(stringResource(R.string.slide_order_random) to true, stringResource(R.string.slide_order_chrono) to false),
@@ -166,19 +198,96 @@ fun SlideshowForm(
             config.videoMaxSeconds,
         ) { onChange(config.copy(videoMaxSeconds = it)) }
         Choices(
+            stringResource(R.string.slide_transition),
+            listOf(stringResource(R.string.slide_fade) to true, stringResource(R.string.slide_none) to false),
+            config.fade,
+        ) { onChange(config.copy(fade = it)) }
+        Group(stringResource(R.string.slide_group_length))
+        Choices(
             stringResource(R.string.slide_length),
             listOf(stringResource(R.string.slide_loop) to SlideLength.Loop) +
                 listOf(10, 25, 50).map { stringResource(R.string.slide_count, it) to SlideLength.Count(it) } +
                 listOf(5, 15, 30).map { stringResource(R.string.slide_minutes, it) to SlideLength.Minutes(it) },
             config.length,
         ) { onChange(config.copy(length = it)) }
-        Choices(
-            stringResource(R.string.slide_transition),
-            listOf(stringResource(R.string.slide_fade) to true, stringResource(R.string.slide_none) to false),
-            config.fade,
-        ) { onChange(config.copy(fade = it)) }
-        if (empty) Text(stringResource(R.string.slide_empty), color = MaterialTheme.colorScheme.error)
-        Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.slide_start)) }
+    }
+}
+
+/** Titre d'un groupe de réglages (Quoi, Comment, Combien). */
+@Composable
+private fun Group(title: String) {
+    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+}
+
+/** « Favoris · Photos et vidéos · Au hasard · 5 s » */
+@Composable
+private fun summary(config: SlideshowConfig): String = listOf(
+    stringResource(if (config.source == SlideSource.FAVORITES) R.string.slide_source_favorites else R.string.slide_source_folders),
+    stringResource(
+        when (config.type) {
+            SlideType.PHOTOS -> R.string.slide_type_photos
+            SlideType.VIDEOS -> R.string.slide_type_videos
+            SlideType.BOTH -> R.string.slide_type_both
+        },
+    ),
+    stringResource(if (config.shuffle) R.string.slide_order_random else R.string.slide_order_chrono),
+    stringResource(R.string.seconds, config.photoSeconds),
+).joinToString(" · ")
+
+/** Petit diaporama muet de vos photos, avec la transition choisie ; le toucher lance le vrai. */
+@Composable
+private fun PreviewCard(items: List<MediaItem>?, fade: Boolean, onLaunch: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(4f / 3).clip(RoundedCornerShape(28.dp)).background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            items == null -> Unit // chargement : le cadre noir suffit
+            items.isEmpty() -> Text(
+                stringResource(R.string.slide_empty),
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp),
+            )
+            else -> {
+                var tick by remember(items) { mutableIntStateOf(0) }
+                LaunchedEffect(items) {
+                    while (true) {
+                        delay(PREVIEW_SLIDE_MS)
+                        tick++
+                    }
+                }
+                val context = LocalContext.current
+                LaunchedEffect(tick) { prefetch(context, listOf(items[(tick + 1) % items.size])) }
+                SlideStage(items[tick % items.size], tick, fade, soundOn = false, paused = false, modifier = Modifier.fillMaxSize())
+                Box(Modifier.matchParentSize().clickable(onClick = onLaunch)) // au-dessus : pas de zoom ni de geste sur l'aperçu
+            }
+        }
+    }
+}
+
+private const val PREVIEW_SLIDE_MS = 2_500L
+
+/** Une diapo et sa transition : partagée par le diaporama et l'aperçu. [onEnded] reçoit le numéro de la diapo finie. */
+@Composable
+private fun SlideStage(
+    item: MediaItem,
+    tick: Int,
+    fade: Boolean,
+    soundOn: Boolean,
+    paused: Boolean,
+    modifier: Modifier = Modifier,
+    onEnded: (slideTick: Int) -> Unit = {},
+) {
+    Crossfade(targetState = tick to item, animationSpec = tween(if (fade) Motion.LONG else 0), label = "slide", modifier = modifier) { (slideTick, shown) ->
+        MediaView(
+            item = shown,
+            soundOn = soundOn,
+            modifier = Modifier.fillMaxSize(),
+            loop = false,
+            paused = paused,
+            onEnded = { onEnded(slideTick) },
+        )
     }
 }
 
@@ -244,16 +353,15 @@ fun SlideshowPlayer(show: Slideshow, onExit: () -> Unit, modifier: Modifier = Mo
     }
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
-        Crossfade(targetState = tick to item, animationSpec = tween(if (cfg.fade) Motion.LONG else 0), label = "slide") { (slideTick, shown) ->
-            MediaView(
-                item = shown,
-                soundOn = show.soundOn,
-                modifier = Modifier.fillMaxSize(),
-                loop = false,
-                paused = paused,
-                onEnded = { if (slideTick == tick && !paused) go(1) },
-            )
-        }
+        SlideStage(
+            item = item,
+            tick = tick,
+            fade = cfg.fade,
+            soundOn = show.soundOn,
+            paused = paused,
+            modifier = Modifier.fillMaxSize(),
+            onEnded = { slideTick -> if (slideTick == tick && !paused) go(1) },
+        )
         // Toucher : pause au centre ; en « Toucher un bord », tiers gauche/droit = précédent/suivant.
         // En « Glisser », un glissement horizontal change de média.
         val edgeTap = show.navMode == NavMode.EDGE_TAP

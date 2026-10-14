@@ -87,6 +87,9 @@
     <string name="no_favorites">No favorites yet. Double-tap a photo or video in Random.</string>
 
     <!-- Diaporama -->
+    <string name="slide_group_what">What</string>
+    <string name="slide_group_how">How</string>
+    <string name="slide_group_length">How long</string>
     <string name="slide_source">Source</string>
     <string name="slide_source_folders">Folders selected in Random</string>
     <string name="slide_source_favorites">Favorites</string>

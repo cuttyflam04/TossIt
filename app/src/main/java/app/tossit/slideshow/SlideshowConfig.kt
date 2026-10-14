@@ -37,6 +37,11 @@ fun buildSequence(items: List<MediaItem>, cfg: SlideshowConfig, random: Random):
     return if (length is SlideLength.Count) ordered.take(length.n) else ordered
 }
 
+/** Photos de l'aperçu de l'écran vitrine : photos seulement (léger), dans l'ordre choisi, [max] au plus. */
+fun previewItems(items: List<MediaItem>, cfg: SlideshowConfig, random: Random, max: Int = 8): List<MediaItem> =
+    if (cfg.type == SlideType.VIDEOS) emptyList()
+    else buildSequence(items.filter { !it.isVideo }, cfg.copy(length = SlideLength.Loop), random).take(max)
+
 fun SlideshowConfig.toJson(): String = JSONObject()
     .put("source", source.name)
     .put("type", type.name)
