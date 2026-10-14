@@ -207,6 +207,7 @@ fun SlideshowForm(
                 R.string.tr_table to SlideTransition.TABLE,
                 R.string.tr_cube to SlideTransition.CUBE,
                 R.string.tr_flip to SlideTransition.FLIP,
+                R.string.tr_page to SlideTransition.PAGE,
                 R.string.tr_dive to SlideTransition.DIVE,
                 R.string.tr_iris to SlideTransition.IRIS,
                 R.string.tr_flash to SlideTransition.FLASH,
@@ -260,6 +261,7 @@ private val SlideTransition.label
         SlideTransition.TABLE -> R.string.tr_table
         SlideTransition.CUBE -> R.string.tr_cube
         SlideTransition.FLIP -> R.string.tr_flip
+        SlideTransition.PAGE -> R.string.tr_page
         SlideTransition.DIVE -> R.string.tr_dive
         SlideTransition.IRIS -> R.string.tr_iris
         SlideTransition.FLASH -> R.string.tr_flash

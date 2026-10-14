@@ -5,10 +5,11 @@ import kotlin.random.Random
 /** Transitions du diaporama. [durationMs] : durée du passage d'une diapo à la suivante. */
 enum class SlideTransition(val durationMs: Int) {
     RANDOM(0),
-    TOSS(600), // la photo est jetée, inclinée, et dévoile la suivante
+    TOSS(600), // la photo est jetée, inclinée, à gauche ou à droite au hasard, et dévoile la suivante
     TABLE(700), // la suivante tombe sur la précédente, comme un tirage sur une table
     CUBE(750),
     FLIP(650),
+    PAGE(850), // page de livre qui tourne autour de sa reliure
     DIVE(750), // plongée dans la photo, la suivante émerge du flou
     IRIS(700),
     FLASH(450),
@@ -19,7 +20,7 @@ enum class SlideTransition(val durationMs: Int) {
 
     companion object {
         /** Celles que « Au hasard » tire : les signatures et les spectaculaires. */
-        val LIVELY = listOf(TOSS, TABLE, CUBE, FLIP, DIVE, IRIS, FLASH)
+        val LIVELY = listOf(TOSS, TABLE, CUBE, FLIP, PAGE, DIVE, IRIS, FLASH)
     }
 }
 

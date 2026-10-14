@@ -33,8 +33,11 @@ import app.tossit.media.MediaView
 import kotlin.math.hypot
 import kotlin.random.Random
 
-/** Une diapo affichée : [transition] est celle par laquelle elle est arrivée (déjà tirée si « Au hasard »). */
-private data class Slide(val tick: Int, val item: MediaItem, val transition: SlideTransition)
+/**
+ * Une diapo affichée : [transition] est celle par laquelle elle est arrivée (déjà tirée si « Au hasard »).
+ * [side] : côté (±1) vers lequel elle sera jetée si la suivante arrive par « Lancer », tiré au hasard.
+ */
+private data class Slide(val tick: Int, val item: MediaItem, val transition: SlideTransition, val side: Float = 1f)
 
 /**
  * Une diapo et sa transition, partagée par le diaporama et l'aperçu de l'écran vitrine.
@@ -70,7 +73,7 @@ fun SlideStage(
             else -> transition
         }
         leaving = shown
-        shown = Slide(tick, item, chosen)
+        shown = Slide(tick, item, chosen, side = if (Random.nextBoolean()) 1f else -1f)
         progress.snapTo(0f)
         progress.animateTo(1f, tween(chosen.durationMs, easing = if (chosen == SlideTransition.TABLE) Bounce else FastOutSlowInEasing))
         leaving = null
@@ -99,7 +102,14 @@ fun SlideStage(
                         .zIndex(if (out == incoming.outgoingOnTop) 1f else 0f)
                         .graphicsLayer {
                             if (leaving != null) {
-                                if (out) outgoing(incoming, progress.value, dir) else incoming(incoming, progress.value, dir, slide.tick)
+                                if (out) outgoing(incoming, progress.value, dir, slide.side) else incoming(incoming, progress.value, dir, slide.tick)
+                            }
+                        }
+                        .drawWithContent { // ombre de la page qui tourne, et de celle qu'elle recouvre
+                            drawContent()
+                            if (leaving != null && incoming == SlideTransition.PAGE) {
+                                val p = progress.value
+                                drawRect(Color.Black, alpha = if (out) (0.6f * p * 2f).coerceAtMost(0.6f) else 0.4f * (1f - p))
                             }
                         },
                 ) {
@@ -140,20 +150,25 @@ private fun SlowMotion(enabled: Boolean, tick: Int, durationMs: Long, paused: Bo
 }
 
 /** Les transitions où la diapo sortante passe au-dessus (elle s'en va et dévoile la suivante). */
-private val SlideTransition.outgoingOnTop get() = this == SlideTransition.TOSS || this == SlideTransition.DIVE
+private val SlideTransition.outgoingOnTop get() = this == SlideTransition.TOSS || this == SlideTransition.DIVE || this == SlideTransition.PAGE
 
-/** Sortie : [p] va de 0 à 1 ; [dir] = sens de navigation. */
-private fun GraphicsLayerScope.outgoing(t: SlideTransition, p: Float, dir: Float) {
+/** Sortie : [p] va de 0 à 1 ; [dir] = sens de navigation ; [side] = côté tiré au hasard pour « Lancer ». */
+private fun GraphicsLayerScope.outgoing(t: SlideTransition, p: Float, dir: Float, side: Float) {
     cameraDistance = 12f * density
     when (t) {
         SlideTransition.NONE -> alpha = 0f
         SlideTransition.FADE -> alpha = (1f - 2f * p).coerceAtLeast(0f)
         SlideTransition.CROSSFADE, SlideTransition.IRIS -> Unit // l'entrante la recouvre
         SlideTransition.FLASH -> alpha = if (p < 0.35f) 1f else 0f
-        SlideTransition.TOSS -> { // jetée d'une pichenette, inclinée
-            translationX = -dir * size.width * 1.3f * p * p
+        SlideTransition.TOSS -> { // jetée d'une pichenette, inclinée, d'un côté ou de l'autre
+            translationX = side * size.width * 1.3f * p * p
             translationY = -size.height * 0.12f * p
-            rotationZ = -dir * 28f * p
+            rotationZ = side * 28f * p
+        }
+        SlideTransition.PAGE -> { // tourne autour de la reliure (à gauche en avançant), et disparaît une fois sur la tranche
+            transformOrigin = TransformOrigin(if (dir > 0) 0f else 1f, 0.5f)
+            rotationY = -dir * 180f * p
+            alpha = if (p < 0.5f) 1f else 0f
         }
         SlideTransition.TABLE -> { // s'efface sous le nouveau tirage
             scaleX = 1f - 0.05f * p
@@ -186,6 +201,7 @@ private fun GraphicsLayerScope.incoming(t: SlideTransition, p: Float, dir: Float
         SlideTransition.FADE -> alpha = (2f * p - 1f).coerceAtLeast(0f)
         SlideTransition.CROSSFADE -> alpha = p
         SlideTransition.FLASH -> alpha = if (p < 0.35f) 0f else 1f
+        SlideTransition.PAGE -> Unit // la page suivante attend dessous, dans l'ombre
         SlideTransition.TOSS -> { // attendait dessous
             scaleX = 0.94f + 0.06f * p
             scaleY = 0.94f + 0.06f * p
