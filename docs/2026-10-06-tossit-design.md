@@ -250,3 +250,18 @@ Code : l'affichage d'une diapo (le média et sa transition) devient un composant
 Tests : des tests unitaires couvrent la fabrication du résumé et le choix des photos de l'aperçu ; une checklist est vérifiée sur le téléphone.
 
 Version : versionName 1.2, versionCode 6.
+
+**Ajouts à la 1.2 (décidés le 2026-10-14).** Les transitions sont revenues, avec du caractère :
+- Au hasard, par défaut, sans jamais répéter la même ;
+- Lancer, jetée au hasard vers la gauche ou la droite ;
+- Sur la table, Cube, Retourner, Page de livre, Plongée, Iris et Flash ;
+- les calmes : Fondu enchaîné, Fondu et Aucune.
+
+Le mouvement lent (Ken Burns) s'applique aux photos et il est activé par défaut. Les coupes sont nettes si les animations d'Android sont désactivées. Version finale : versionCode 6.
+
+**Prochaine étape (1.3, à cadrer) : un bouton « Exporter en vidéo » sur l'écran vitrine.**
+- Il fabrique un MP4 vertical avec exactement ce que montre l'aperçu : réglages, transitions et mouvement lent, rendus image par image avec les mêmes composants.
+- L'export tourne en arrière-plan, avec une notification à la fin.
+- Pas de musique, ou un morceau choisi sur le téléphone.
+- Il n'y a ni éditeur ni réglage supplémentaire.
+- On commence par un essai technique : photos seulement.
