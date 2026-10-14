@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -19,10 +21,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Clé de publication commune à toutes les apps, hors du projet (chemin dans local.properties, jamais dans git).
+    // Sans elle, la version release sort non signée (non installable) : jamais de clé de développement par erreur.
+    val signing = rootProject.file("local.properties").takeIf { it.exists() }
+        ?.let { local -> Properties().apply { local.inputStream().use(::load) }.getProperty("signing.properties") }
+        ?.let(::file)?.takeIf { it.exists() }
+        ?.let { Properties().apply { it.inputStream().use(::load) } }
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = "tossit"
+            keyPassword = signing.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            // Usage personnel : signée avec la clé de développement ; une vraie clé sera nécessaire pour le Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
