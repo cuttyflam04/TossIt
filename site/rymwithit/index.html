@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RymWithIt : ta musique sans pub</title>
+<meta name="description" content="RymWithIt, lecteur de musique Android sans pub : ta musique et YouTube, rangés comme un bac de disques. Par Aracho Dommum.">
+<meta name="theme-color" content="#16171A">
+<style>
+@font-face { font-family: "Roboto"; src: url(../fonts/roboto-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url(../fonts/roboto-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Anybody"; src: url(../fonts/anybody.ttf) format("truetype"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+
+/* Monde « Obi » de RymWithIt (DESIGN.md du projet) : graphite froid, papier froid, un seul accent indigo. */
+:root {
+  --ground: #16171A; --ink: #ECEBE6; --ink-soft: #A9A8A2; --indigo: #8FB0E6; --high: #26272C; --line: #2C2D33;
+  --on-indigo: #0F1420;
+  color-scheme: dark light;
+}
+@media (prefers-color-scheme: light) {
+  :root { --ground: #F1F2EF; --ink: #17181B; --ink-soft: #55575C; --indigo: #2F4D82; --high: #E0E1DE; --line: #D6D7D3; --on-indigo: #FFFFFF; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1.0625rem/1.55 "Roboto", system-ui, sans-serif; color: var(--ink); background: var(--ground); }
+::selection { background: var(--indigo); color: var(--on-indigo); }
+:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; border-radius: 6px; }
+a { color: var(--indigo); text-underline-offset: .2em; }
+.wrap { width: min(100% - 2.5rem, 62rem); margin-inline: auto; }
+h1, h2, h3 { font-family: "Anybody", sans-serif; font-weight: 800; font-stretch: 72%; margin: 0; line-height: 1.02; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding-block: 1.2rem; }
+.home { color: var(--ink-soft); text-decoration: none; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; }
+.lang { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px; }
+.lang button { font: 500 .875rem/1 "Roboto", sans-serif; border: 0; background: none; color: var(--ink-soft); padding: .55rem .8rem; border-radius: 999px; cursor: pointer; min-height: 40px; }
+.lang button[aria-pressed="true"] { background: var(--high); color: var(--ink); }
+
+/* Ouverture : la pochette à obi, comme dans l'écran de lecture. */
+.hero { display: grid; gap: 2rem; padding-block: 1.5rem 3.5rem; align-items: center; }
+@media (min-width: 860px) { .hero { grid-template-columns: 1fr 1fr; } }
+.sleeve { width: min(82%, 22rem); aspect-ratio: 1; margin-inline: auto; display: flex; border-radius: 6px; overflow: hidden; box-shadow: 12px 16px 0 -8px rgba(0, 0, 0, .35), 0 30px 50px -30px rgba(0, 0, 0, .9); }
+.obi { width: 18%; background: #C46A3A; display: flex; align-items: center; justify-content: center; }
+.obi span { writing-mode: vertical-rl; rotate: 180deg; font: 800 clamp(.9rem, 3.4vw, 1.25rem)/1 "Anybody", sans-serif; font-stretch: 55%; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.cover { flex: 1; background: #2F4D82; display: grid; place-items: center; }
+.cover svg { width: 72%; height: 72%; }
+.shelf { display: flex; gap: 6px; align-items: flex-end; justify-content: center; margin-top: 1.2rem; }
+.shelf i { display: block; width: 16px; border-radius: 3px; }
+h1 { font-size: clamp(3rem, 13vw, 5.2rem); letter-spacing: -.01em; }
+h1 b { color: var(--indigo); font-weight: 800; }
+.lede { font-size: clamp(1.05rem, 3.6vw, 1.22rem); color: var(--ink-soft); margin: 1rem 0 1.7rem; max-width: 36ch; }
+.get { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 60px; width: min(100%, 24rem); border-radius: 999px; background: var(--indigo); color: var(--on-indigo); text-decoration: none; font: 500 1.15rem/1 "Roboto", sans-serif; }
+.get svg { width: 1.5rem; height: 1.5rem; }
+.facts { margin: .9rem 0 0; font-size: .9375rem; color: var(--ink-soft); }
+
+/* Ce qu'elle fait : chaque ligne porte sa tranche, comme les listes de l'app. */
+.does { padding-block: 3.5rem; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(2rem, 8vw, 3rem); margin-bottom: 1.8rem; }
+.rows { display: grid; gap: 1.4rem; }
+.row { display: grid; grid-template-columns: 6px 1fr; gap: 1.1rem; }
+.row i { border-radius: 3px; }
+.row h3 { font-size: 1.45rem; margin-bottom: .25rem; }
+.row p { margin: 0; color: var(--ink-soft); max-width: 52ch; }
+
+.install { padding-block: 3.5rem; border-top: 1px solid var(--line); }
+.install ol { margin: 0; padding-left: 1.3rem; display: grid; gap: .8rem; max-width: 52ch; }
+.install li::marker { font-family: "Anybody", sans-serif; font-weight: 800; color: var(--indigo); }
+.install .note { margin-top: 1.4rem; color: var(--ink-soft); max-width: 52ch; }
+
+.privacy { padding-block: 3rem; border-top: 1px solid var(--line); }
+.privacy p { margin: 0; max-width: 52ch; font-size: 1.1rem; }
+
+footer { padding-block: 2rem 2.6rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .9375rem; }
+footer p { margin: .3rem 0; }
+.desk { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .desk { display: flex; gap: 1rem; align-items: center; margin-top: 1.4rem; color: var(--ink-soft); font-size: .9375rem; }
+  .desk img { width: 96px; height: 96px; background: #fff; border-radius: 6px; padding: 6px; }
+  .desk p { margin: 0; max-width: 24ch; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="wrap">
+  <a class="home" href="/">Aracho Dommum</a>
+  <div class="lang" role="group" aria-label="Langue / Language">
+    <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div aria-hidden="true">
+      <div class="sleeve">
+        <div class="obi"><span>RymWithIt</span></div>
+        <div class="cover"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#16171A"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2C2D33" stroke-width="1.2"/><circle cx="50" cy="50" r="29" fill="none" stroke="#2C2D33" stroke-width="1.2"/><circle cx="50" cy="50" r="15" fill="#C9A23B"/><circle cx="50" cy="50" r="2.5" fill="#16171A"/></svg></div>
+      </div>
+      <div class="shelf"><i style="height:54px;background:#3B6E8F"></i><i style="height:64px;background:#C9A23B"></i><i style="height:50px;background:#7A3B3B"></i><i style="height:60px;background:#4D6B46"></i><i style="height:56px;background:#8A5A9A"></i></div>
+    </div>
+    <div>
+      <h1>Rym<b>WithIt</b></h1>
+      <p class="lede" data-i18n="lede">Ta musique sans pub. Chaque morceau porte son obi, la bande de couleur des vinyles japonais : tu le reconnais avant même de lire son titre.</p>
+      <a class="get" href="/RymWithIt.apk" download="RymWithIt.apk"><svg><use href="#i-down"/></svg><span data-i18n="cta">Télécharger RymWithIt</span></a>
+      <p class="facts" data-i18n="facts">Android 12 ou plus · version de test, elle évolue vite</p>
+      <div class="desk"><img src="qr.svg" alt=""><p data-i18n="desk">Sur ordinateur ? Scanne ce code avec ton téléphone Android.</p></div>
+    </div>
+  </section>
+
+  <section class="does wrap" aria-labelledby="h-does">
+    <h2 id="h-does" data-i18n="doesTitle">Ce qu'elle fait</h2>
+    <div class="rows">
+      <div class="row"><i style="background:#3B6E8F"></i><div><h3 data-i18n="f1t">Toute ta musique</h3><p data-i18n="f1p">Les morceaux du téléphone, par artistes, albums ou dossiers, et « Reprendre » là où tu t'étais arrêté.</p></div></div>
+      <div class="row"><i style="background:#C9A23B"></i><div><h3 data-i18n="f2t">YouTube, sans pub</h3><p data-i18n="f2p">Cherche, écoute, et garde un morceau sur ton téléphone avec son titre et sa pochette.</p></div></div>
+      <div class="row"><i style="background:#C46A3A"></i><div><h3 data-i18n="f3t">Des gestes sur la pochette</h3><p data-i18n="f3p">Glisse à gauche pour le suivant, à droite pour le précédent, vers le haut pour l'ajouter à une playlist. Double toucher : favori.</p></div></div>
+      <div class="row"><i style="background:#4D6B46"></i><div><h3 data-i18n="f4t">Playlists et favoris</h3><p data-i18n="f4p">Crée tes playlists, ou importe-les d'un simple lien.</p></div></div>
+      <div class="row"><i style="background:#8A5A9A"></i><div><h3 data-i18n="f5t">Tes vidéos aussi</h3><p data-i18n="f5p">Les vidéos du téléphone dans un lecteur plein écran.</p></div></div>
+    </div>
+  </section>
+
+  <section class="install wrap" aria-labelledby="h-install">
+    <h2 id="h-install" data-i18n="installTitle">Installer</h2>
+    <ol>
+      <li data-i18n="i1">Touche « Télécharger ». Si ton navigateur prévient que le fichier « peut être dangereux », touche « Télécharger quand même » : c'est normal hors du Play Store.</li>
+      <li data-i18n="i2">La première fois, Android demande d'autoriser ton navigateur à installer des applis : touche « Paramètres », active l'interrupteur, reviens.</li>
+      <li data-i18n="i3">Touche « Installer ».</li>
+    </ol>
+    <p class="note" data-i18n-html="note">Ce sont les mêmes fenêtres que pour TossIt : <a href="/tossit/#h-steps">le guide illustré</a> les montre une par une.</p>
+  </section>
+
+  <section class="privacy wrap" aria-labelledby="h-priv">
+    <h2 id="h-priv" data-i18n="privTitle">Pas de pub, pas de compte</h2>
+    <p data-i18n="privP">Pas de pistage non plus. Internet sert à YouTube, aux pochettes et à vérifier les mises à jour tous les 3 jours, rien d'autre.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p data-i18n="foot">Pour Android 12 ou plus récent. Pas de version iPhone.</p>
+  <p>Aracho Dommum · <span data-i18n="by">par</span> SS Monarch</p>
+</footer>
+
+<script>
+(() => {
+  const EN = {
+    lede: "Your music without ads. Every track wears its obi, the coloured band of Japanese records: you recognise it before you even read its title.",
+    cta: "Download RymWithIt", facts: "Android 12 or later · test version, it changes fast",
+    desk: "On a computer? Scan this code with your Android phone.",
+    doesTitle: "What it does",
+    f1t: "All your music", f1p: "The tracks on your phone, by artist, album or folder, and “Resume” right where you left off.",
+    f2t: "YouTube, ad-free", f2p: "Search, listen, and keep a track on your phone with its title and cover.",
+    f3t: "Gestures on the cover", f3p: "Swipe left for next, right for previous, up to add it to a playlist. Double tap: favorite.",
+    f4t: "Playlists and favorites", f4p: "Build your playlists, or import them from a simple link.",
+    f5t: "Your videos too", f5p: "The videos on your phone in a full-screen player.",
+    installTitle: "Install",
+    i1: "Tap “Download”. If your browser warns the file “may be harmful”, tap “Download anyway”: that's normal outside the Play Store.",
+    i2: "The first time, Android asks to allow your browser to install apps: tap “Settings”, turn the switch on, come back.",
+    i3: "Tap “Install”.",
+    note: "They're the same windows as for TossIt: <a href=\"/tossit/#h-steps\">the illustrated guide</a> shows them one by one.",
+    privTitle: "No ads, no account", privP: "No tracking either. The Internet is used for YouTube, covers, and checking for updates every 3 days, nothing else.",
+    foot: "For Android 12 or later. No iPhone version.", by: "by",
+  };
+  const FR = {};
+  document.querySelectorAll("[data-i18n],[data-i18n-html]").forEach(el => {
+    const k = el.dataset.i18n || el.dataset.i18nHtml;
+    if (!(k in FR)) FR[k] = el.dataset.i18nHtml ? el.innerHTML : el.textContent;
+  });
+  function setLang(l) {
+    const d = l === "en" ? EN : FR;
+    document.documentElement.lang = l;
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = d[el.dataset.i18n]; });
+    document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = d[el.dataset.i18nHtml]; });
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+    try { localStorage.setItem("lang", l); } catch (e) {}
+  }
+  let saved = new URLSearchParams(location.search).get("lang");
+  if (!saved) try { saved = localStorage.getItem("lang"); } catch (e) {}
+  const phoneFr = (navigator.language || "fr").toLowerCase().startsWith("fr");
+  setLang(saved === "fr" || saved === "en" ? saved : phoneFr ? "fr" : "en");
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+})();
+</script>
+</body>
+</html>
