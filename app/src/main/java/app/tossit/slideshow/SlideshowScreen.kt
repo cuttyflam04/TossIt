@@ -157,7 +157,6 @@ fun SlideshowForm(
             Text(stringResource(R.string.slide_start), style = MaterialTheme.typography.titleMedium)
         }
         if (empty) Text(stringResource(R.string.slide_empty), color = MaterialTheme.colorScheme.error)
-        SpikeButton() // ESSAI 1.3, jetable
         Text(
             summary(config),
             style = MaterialTheme.typography.bodyMedium,
@@ -446,31 +445,4 @@ private fun Control(icon: ImageVector, label: String, primary: Boolean = false, 
     ) {
         Icon(icon, contentDescription = label, tint = if (primary) colors.onPrimary else Color.Black)
     }
-}
-
-/** ESSAI 1.3 (jetable) : fabrique une vidéo de test et affiche le temps mis. */
-@Composable
-private fun SpikeButton() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var running by remember { mutableStateOf(false) }
-    androidx.compose.material3.OutlinedButton(
-        enabled = !running,
-        onClick = {
-            running = true
-            android.widget.Toast.makeText(context, "Essai : fabrication de la vidéo…", android.widget.Toast.LENGTH_SHORT).show()
-            scope.launch {
-                val message = try {
-                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.tossit.export.runExportSpike(context.applicationContext) }
-                    "Vidéo de ${r.videoMs / 1000} s fabriquée en ${r.buildMs / 1000.0} s : ${r.path}"
-                } catch (e: Exception) {
-                    android.util.Log.e("TossIt", "essai export", e)
-                    "Échec de l'essai : ${e.message}"
-                }
-                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
-                running = false
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (running) "Essai en cours…" else "Essai : exporter une vidéo de test") }
 }
