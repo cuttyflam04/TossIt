@@ -265,3 +265,26 @@ Le mouvement lent (Ken Burns) s'applique aux photos et il est activé par défau
 - Pas de musique, ou un morceau choisi sur le téléphone.
 - Il n'y a ni éditeur ni réglage supplémentaire.
 - On commence par un essai technique : photos seulement.
+
+## 14. Version 1.3 (décidée le 2026-10-19)
+
+**Essai d'export (fait).** Rendu image par image par la puce graphique (RenderNode + HardwareRenderer) directement dans l'encodeur vidéo (MediaCodec), sans bibliothèque. Sur le Galaxy A15, une vidéo de 30 s (1080×1920) est fabriquée en 17 s ; la lecture, les transitions et le fond flouté sont fidèles. Le code d'essai est dans l'historique (commit « spike(1.3) »).
+
+**Lot A : mise à jour intégrée.**
+- **Vérification.** Elle a lieu en arrière-plan tous les 3 jours, planifiée par Android (JobScheduler), même app fermée. Un bouton « Rechercher maintenant » et un interrupteur se trouvent dans les Paramètres.
+- **Source.** C'est un petit fichier `tossit-version.json` à la racine du site (versionCode, versionName, nouveautés FR/EN, adresse et SHA-256 de l'APK), généré par `publier.ps1`.
+- **Téléchargement.** Si une version plus récente existe, l'APK est téléchargé en arrière-plan et son empreinte vérifiée. Une notification « TossIt X est prête » s'affiche, et une fenêtre de nouveautés apparaît à l'ouverture de l'app.
+- **Installation.** Elle passe par PackageInstaller. La première fois, Android demande d'autoriser TossIt à installer des applis, puis de confirmer. Ensuite, la mise à jour se fait sans confirmation quand Android le permet (Android 12+, TossIt étant l'installateur), ce qui reste à vérifier sur Samsung.
+- **Conséquence.** TossIt obtient l'autorisation Internet, utilisée seulement pour cette vérification. La page de téléchargement le dit : « Pas de compte, pas de pub. TossIt ne se connecte que pour vérifier ses mises à jour, tous les 3 jours. Tes photos ne quittent jamais ton téléphone. »
+
+**Lot B : l'atelier vidéo.**
+- **Accès.** L'écran vitrine garde « Lancer » et gagne « Créer une vidéo ».
+- **Les trois étapes :**
+  1. choisir le dossier de travail (grille des dossiers, avec les épinglés et les Favoris) ;
+  2. piquer les photos : l'ordre des touchers donne l'ordre de la vidéo et chaque photo affiche son numéro ; le bouton « Tout » sélectionne tout ;
+  3. régler les effets : aperçu vivant de la sélection, transition, mouvement lent, durée par photo.
+- **« Lancer le craft ».** La vidéo est fabriquée en arrière-plan, avec une notification de progression (et Annuler), puis la notification « Vidéo prête » propose Ouvrir et Partager.
+- **Format.** MP4 vertical 1080×1920, fond flouté, rangé dans Movies/TossIt. Photos seulement ; plafond de 5 minutes.
+- **Code.** Chaque transition devient une recette unique, partagée entre l'écran et l'export.
+
+**Lot C : musique.** Un morceau choisi sur le téléphone, coupé à la longueur de la vidéo, avec un fondu final.
