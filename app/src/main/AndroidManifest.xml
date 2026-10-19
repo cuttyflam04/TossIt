@@ -17,6 +17,12 @@
     <!-- Widgets : remettre le voile pile 10 s après l'avoir levé (accordée d'office, sans question à l'utilisateur).
          Réservée aux réveils et agendas sur le Play Store : à retirer d'une éventuelle version publiée. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Mise à jour intégrée, et rien d'autre : lire tossit-version.json et télécharger l'APK sur le site de l'auteur,
+         tous les 3 jours (JobScheduler, conservé au redémarrage) ou à la demande, puis l'installer. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
@@ -67,6 +73,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_favorite_photo" />
         </receiver>
+        <service
+            android:name=".update.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

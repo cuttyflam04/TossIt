@@ -170,4 +170,16 @@
     <string name="widget_favorites_description">Une photo favorite au hasard, renouvelée toutes les heures</string>
     <string name="widget_show">Dévoiler la photo 10 secondes</string>
     <string name="widget_hide">Masquer la photo</string>
+    <string name="update_channel">Mises à jour</string>
+    <string name="update_ready_title">TossIt %1$s est prête</string>
+    <string name="update_install">Installer</string>
+    <string name="update_allow_install">Autorise TossIt à installer ses mises à jour, puis reviens.</string>
+    <string name="update_failed">La mise à jour n\'a pas pu s\'installer.</string>
+    <string name="update_auto">Rechercher les mises à jour automatiquement</string>
+    <string name="update_auto_hint">Tous les 3 jours. C\'est la seule chose pour laquelle TossIt se connecte à Internet.</string>
+    <string name="update_check_now">Rechercher maintenant</string>
+    <string name="update_checking">Recherche…</string>
+    <string name="update_up_to_date">TossIt est à jour.</string>
+    <string name="update_check_failed">Impossible de vérifier pour l\'instant. Vérifie ta connexion.</string>
+    <string name="update_version">Version %1$s</string>
 </resources>

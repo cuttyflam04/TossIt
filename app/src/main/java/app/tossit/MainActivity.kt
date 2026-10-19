@@ -33,6 +33,10 @@ import app.tossit.slideshow.Slideshow
 import app.tossit.slideshow.SlideshowPlayer
 import app.tossit.slideshow.SlideshowScreen
 import app.tossit.ui.AllFilesPrompt
+import app.tossit.update.RequestNotificationsOnce
+import app.tossit.update.UpdateDialog
+import app.tossit.update.UpdatePrompt
+import app.tossit.update.Updates
 import app.tossit.ui.AppScaffold
 import app.tossit.ui.PermissionScreen
 import app.tossit.ui.RequestMediaLocationIfMissing
@@ -48,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Updates.ACTION_INSTALL) UpdatePrompt.requests++ // notification « TossIt X est prête »
         widgetMediaId = intent.mediaId()
     }
 
@@ -82,6 +87,8 @@ class MainActivity : ComponentActivity() {
         // Une seule fois : pas à la recréation (rotation, thème) ni à la réouverture depuis les applis récentes.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) widgetMediaId = intent.mediaId()
+        if (savedInstanceState == null && intent.action == Updates.ACTION_INSTALL) UpdatePrompt.requests++
+        Updates.schedule(this) // vérification tous les 3 jours (une seule planification)
         val launcher = MediaRequestLauncher(this)
         val settings = SettingsStore(this)
         setContent {
@@ -101,6 +108,8 @@ class MainActivity : ComponentActivity() {
                 if (hasAccess) {
                     RequestMediaLocationIfMissing()
                     AllFilesPrompt()
+                    RequestNotificationsOnce()
+                    UpdateDialog()
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }

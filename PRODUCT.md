@@ -35,7 +35,7 @@ Le succès, c'est qu'un proche installe l'app depuis un simple lien, sans aide.
 
 ## Capabilities and Constraints
 - Android 12 ou plus récent (minSdk 31). Pas de version iPhone.
-- L'app ne fait aucun envoi réseau : aucune donnée ne quitte le téléphone.
+- Aucune donnée ne quitte le téléphone. Seule connexion : la vérification des mises à jour (tous les 3 jours ou à la demande), qui lit un fichier de version et télécharge l'APK sur le site de l'auteur.
 - Les langues de l'app : français et anglais, selon la langue du téléphone. La page de téléchargement est aussi en FR + EN.
 
 ## Brand Commitments

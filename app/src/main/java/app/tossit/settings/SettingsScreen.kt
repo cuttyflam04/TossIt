@@ -39,6 +39,7 @@ import app.tossit.data.SettingsStore
 import app.tossit.data.ThemeMode
 import app.tossit.random.RandomViewModel
 import app.tossit.ui.AllFilesSettingRow
+import app.tossit.update.UpdatesSettingRow
 import app.tossit.ui.Choices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -149,6 +150,7 @@ fun SettingsScreen(
         OutlinedButton(onClick = { confirmReshuffle = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.setting_reshuffle))
         }
+        UpdatesSettingRow()
     }
 }
 
