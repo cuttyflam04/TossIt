@@ -182,4 +182,26 @@
     <string name="update_up_to_date">TossIt est à jour.</string>
     <string name="update_check_failed">Impossible de vérifier pour l\'instant. Vérifie ta connexion.</string>
     <string name="update_version">Version %1$s</string>
+    <string name="atelier_open">Créer une vidéo</string>
+    <string name="atelier_title">Atelier</string>
+    <string name="atelier_back">Étape précédente</string>
+    <string name="atelier_step_folder">Dossier</string>
+    <string name="atelier_step_photos">Photos</string>
+    <string name="atelier_step_effects">Effets</string>
+    <string name="atelier_folder_hint">Choisis le dossier de travail.</string>
+    <string name="atelier_picked">%1$d choisies · %2$s</string>
+    <string name="atelier_limit">%1$d minutes au plus : retire une photo ou raccourcis la durée par photo.</string>
+    <string name="atelier_no_photos">Aucune photo dans ce dossier.</string>
+    <string name="atelier_next">Choisir les effets</string>
+    <string name="atelier_craft">Lancer le craft</string>
+    <string name="atelier_summary">%1$d photos · %2$s · vertical, fond flouté</string>
+    <string name="atelier_launched">C\'est parti : une notification te préviendra quand la vidéo sera prête.</string>
+    <string name="atelier_min_sec">%1$d min %2$d s</string>
+    <string name="export_channel">Vidéos de l\'atelier</string>
+    <string name="export_progress">Création de la vidéo…</string>
+    <string name="export_done">Vidéo prête</string>
+    <string name="export_done_where">Rangée dans Movies/TossIt</string>
+    <string name="export_open">Ouvrir</string>
+    <string name="export_failed">La vidéo n\'a pas pu être créée.</string>
+    <string name="export_busy">Une vidéo est déjà en cours de création.</string>
 </resources>

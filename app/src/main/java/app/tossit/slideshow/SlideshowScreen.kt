@@ -8,6 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Switch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -117,6 +119,11 @@ fun SlideshowScreen(onLaunch: (Slideshow) -> Unit, modifier: Modifier = Modifier
     var preview by remember { mutableStateOf<List<MediaItem>?>(null) }
     val cfg = config ?: return
     LaunchedEffect(cfg.source, cfg.type, cfg.shuffle) { preview = vm.preview(cfg) }
+    var atelier by rememberSaveable { mutableStateOf(false) }
+    if (atelier) {
+        app.tossit.export.AtelierScreen(start = cfg, onClose = { atelier = false }, modifier = modifier)
+        return
+    }
 
     SlideshowForm(
         config = cfg,
@@ -132,6 +139,7 @@ fun SlideshowScreen(onLaunch: (Slideshow) -> Unit, modifier: Modifier = Modifier
                 if (show.items.isEmpty()) empty = true else onLaunch(show)
             }
         },
+        onCreateVideo = { atelier = true },
         modifier = modifier,
     )
 }
@@ -143,6 +151,7 @@ fun SlideshowForm(
     empty: Boolean,
     onChange: (SlideshowConfig) -> Unit,
     onLaunch: () -> Unit,
+    onCreateVideo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -150,11 +159,14 @@ fun SlideshowForm(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Vitrine : l'aperçu montre l'effet des réglages ; Lancer reste visible sans défiler.
-        PreviewCard(preview, config, onLaunch)
+        SlidePreview(preview, config.transition, config.slowMotion, onLaunch)
         Button(onClick = onLaunch, modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Icon(TossItIcons.Play, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.slide_start), style = MaterialTheme.typography.titleMedium)
+        }
+        OutlinedButton(onClick = onCreateVideo, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(stringResource(R.string.atelier_open))
         }
         if (empty) Text(stringResource(R.string.slide_empty), color = MaterialTheme.colorScheme.error)
         Text(
@@ -199,6 +211,22 @@ fun SlideshowForm(
                 listOf(5, 10, 30).map { stringResource(R.string.slide_videos_cut, it) to it },
             config.videoMaxSeconds,
         ) { onChange(config.copy(videoMaxSeconds = it)) }
+        TransitionChoices(config.transition) { onChange(config.copy(transition = it)) }
+        SlowMotionRow(config.slowMotion) { onChange(config.copy(slowMotion = it)) }
+        Group(stringResource(R.string.slide_group_length))
+        Choices(
+            stringResource(R.string.slide_length),
+            listOf(stringResource(R.string.slide_loop) to SlideLength.Loop) +
+                listOf(10, 25, 50).map { stringResource(R.string.slide_count, it) to SlideLength.Count(it) } +
+                listOf(5, 15, 30).map { stringResource(R.string.slide_minutes, it) to SlideLength.Minutes(it) },
+            config.length,
+        ) { onChange(config.copy(length = it)) }
+    }
+}
+
+/** Les douze transitions, en pastilles. */
+@Composable
+internal fun TransitionChoices(selected: SlideTransition, onSelect: (SlideTransition) -> Unit) {
         Choices(
             stringResource(R.string.slide_transition),
             listOf(
@@ -215,20 +243,17 @@ fun SlideshowForm(
                 R.string.slide_fade to SlideTransition.FADE,
                 R.string.slide_none to SlideTransition.NONE,
             ).map { (label, value) -> stringResource(label) to value },
-            config.transition,
-        ) { onChange(config.copy(transition = it)) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.slide_slow_motion), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Switch(checked = config.slowMotion, onCheckedChange = { onChange(config.copy(slowMotion = it)) })
-        }
-        Group(stringResource(R.string.slide_group_length))
-        Choices(
-            stringResource(R.string.slide_length),
-            listOf(stringResource(R.string.slide_loop) to SlideLength.Loop) +
-                listOf(10, 25, 50).map { stringResource(R.string.slide_count, it) to SlideLength.Count(it) } +
-                listOf(5, 15, 30).map { stringResource(R.string.slide_minutes, it) to SlideLength.Minutes(it) },
-            config.length,
-        ) { onChange(config.copy(length = it)) }
+            selected,
+            onSelect,
+        )
+}
+
+/** Interrupteur « Mouvement lent sur les photos ». */
+@Composable
+internal fun SlowMotionRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.slide_slow_motion), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -254,7 +279,7 @@ private fun summary(config: SlideshowConfig): String = listOf(
     stringResource(config.transition.label),
 ).joinToString(" · ")
 
-private val SlideTransition.label
+internal val SlideTransition.label
     get() = when (this) {
         SlideTransition.RANDOM -> R.string.tr_random
         SlideTransition.TOSS -> R.string.tr_toss
@@ -270,9 +295,9 @@ private val SlideTransition.label
         SlideTransition.NONE -> R.string.slide_none
     }
 
-/** Petit diaporama muet de vos photos, avec la transition choisie ; le toucher lance le vrai. */
+/** Petit diaporama muet des photos, avec la transition choisie ; le toucher lance l'action [onClick]. */
 @Composable
-private fun PreviewCard(items: List<MediaItem>?, config: SlideshowConfig, onLaunch: () -> Unit) {
+internal fun SlidePreview(items: List<MediaItem>?, transition: SlideTransition, slowMotion: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(4f / 3).clip(RoundedCornerShape(28.dp)).background(Color.Black),
         contentAlignment = Alignment.Center,
@@ -299,15 +324,15 @@ private fun PreviewCard(items: List<MediaItem>?, config: SlideshowConfig, onLaun
                     SlideStage(
                         item = items[tick % items.size],
                         tick = tick,
-                        transition = config.transition,
-                        slowMotion = config.slowMotion,
+                        transition = transition,
+                        slowMotion = slowMotion,
                         slideMs = PREVIEW_SLIDE_MS,
                         soundOn = false,
                         paused = false,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                Box(Modifier.matchParentSize().clickable(onClick = onLaunch)) // au-dessus : pas de zoom ni de geste sur l'aperçu
+                Box(Modifier.matchParentSize().clickable(onClick = onClick)) // au-dessus : pas de zoom ni de geste sur l'aperçu
             }
         }
     }

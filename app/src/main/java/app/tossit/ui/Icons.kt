@@ -27,6 +27,7 @@ object TossItIcons {
     val Check = stroke("check", "M5 12.5l4.5 4.5L19 7.5")
     val Plus = stroke("plus", "M12 5v14", "M5 12h14")
     val Close = stroke("close", "M6 6l12 12", "M18 6L6 18")
+    val Back = stroke("back", "M20 12H5", "M11 6l-6 6 6 6")
     val Previous = stroke("previous", "M18 6.5v11L9.5 12z", "M6 6v12")
     val Next = stroke("next", "M6 6.5v11l8.5-5.5z", "M18 6v12")
     val Pause = stroke("pause", "M8 5v14", "M16 5v14")
