@@ -21,6 +21,7 @@
 7. **Fin de version.**
    - Revue de code finale par un agent indépendant, puis correction des points critiques et importants.
    - Numéro de version, fichier livrable nommé et vérifié (APK…), tag git.
+   - **Contrôle de l'APK optimisé par R8** : `python -I "E:\FDM\AI Projects\Claude\Projects\RymWithIt\tools\check_dex_access.py" app.apk` doit annoncer 0 problème. Une classe rendue inaccessible par R8 ferme l'app au démarrage, et ça ne se voit que sur le téléphone : c'est ce qui a cassé RymWithIt 0.13 et 0.14.
    - **Distribution** : dépôt F-Droid « Aracho Dommum » sur Cloudflare Pages. Le mode d'emploi est dans `E:\FDM\AI Projects\Claude\fdroid\README.md`. Chaque app a sa clé dans le coffre `signing/aracho-dommum.jks`, qu'il faut sauvegarder.
    - **Mises à jour des apps distribuées** : chaque app embarque une mise à jour intégrée.
      - Elle lit un fichier de version sur le site tous les 3 jours, ou à la demande, télécharge en arrière-plan, vérifie l'empreinte, notifie et installe.
