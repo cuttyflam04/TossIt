@@ -16,6 +16,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import java.io.File
 import android.provider.MediaStore
 import app.tossit.data.MediaItem
 import app.tossit.data.MediaRepository
@@ -33,8 +34,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
 
-/** Ce que l'atelier demande : les photos dans l'ordre choisi, et les effets. */
-data class ExportJob(val ids: List<Long>, val transition: SlideTransition, val slowMotion: Boolean, val photoSeconds: Int)
+/** Ce que l'atelier demande : les photos dans l'ordre choisi, les effets, et le morceau choisi sur le téléphone (ou rien). */
+data class ExportJob(val ids: List<Long>, val transition: SlideTransition, val slowMotion: Boolean, val photoSeconds: Int, val music: Uri? = null)
+
+/** Vidéo fabriquée ; [musicFailed] si le morceau n'a pas pu être lu (la vidéo est alors sans musique). */
+data class ExportResult(val uri: Uri, val musicFailed: Boolean)
 
 /**
  * Fabrique un MP4 vertical (1080×1920, H.264, 30 i/s) des photos de [ExportJob], avec la recette des transitions
@@ -46,12 +50,44 @@ data class ExportJob(val ids: List<Long>, val transition: SlideTransition, val s
 class VideoExporter(private val context: Context) {
     private val repo = MediaRepository(context)
 
-    suspend fun export(job: ExportJob, onProgress: (Float) -> Unit): Uri {
+    suspend fun export(job: ExportJob, onProgress: (Float) -> Unit): ExportResult {
         val items = job.ids.mapNotNull { repo.item(it) }.filter { !it.isVideo }
         require(items.isNotEmpty()) { "aucune photo" }
         val plan = planExport(items.size, job.transition, Random)
         val timeline = ExportTimeline(items.size, job.photoSeconds * 1000L, plan.transitions)
+        val work = File(context.cacheDir, "export").apply { deleteRecursively(); mkdirs() }
+        try {
+            // 1. Images → vidéo seule, dans un fichier de travail.
+            val video = File(work, "video.mp4")
+            val share = if (job.music != null) 0.9f else 0.97f
+            Encoder(MediaMuxer(video.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)).use { encoder ->
+                render(items, job, plan, timeline, encoder) { onProgress(it * share) }
+            }
+            // 2. Musique (facultative), à la durée exacte de la vidéo.
+            var musicFailed = false
+            val music = job.music?.let { source ->
+                val out = File(work, "music.m4a")
+                try {
+                    encodeMusic(context, source, timeline.totalMs * 1000, out)
+                    out
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("TossIt", "musique illisible, vidéo sans musique", e)
+                    musicFailed = true
+                    null
+                }
+            }
+            onProgress(0.97f)
+            // 3. Assemblage dans Movies/TossIt.
+            return ExportResult(publish { fd -> muxFinal(video, music, fd) }, musicFailed)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
 
+    /** Crée la vidéo dans Movies/TossIt, invisible (IS_PENDING) tant que [write] n'a pas fini ; supprimée en cas d'échec. */
+    private fun publish(write: (java.io.FileDescriptor) -> Unit): Uri {
         val resolver = context.contentResolver
         val uri = resolver.insert(
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
@@ -64,11 +100,7 @@ class VideoExporter(private val context: Context) {
         ) ?: error("insertion refusée")
         var done = false
         try {
-            resolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
-                Encoder(MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)).use { encoder ->
-                    render(items, job, plan, timeline, encoder, onProgress)
-                }
-            }
+            resolver.openFileDescriptor(uri, "rw")!!.use { write(it.fileDescriptor) }
             resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
             done = true
             return uri

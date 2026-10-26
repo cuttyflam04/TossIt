@@ -204,4 +204,11 @@
     <string name="export_open">Ouvrir</string>
     <string name="export_failed">La vidéo n\'a pas pu être créée.</string>
     <string name="export_busy">Une vidéo est déjà en cours de création.</string>
+    <string name="atelier_music">Musique</string>
+    <string name="atelier_music_none">Aucune</string>
+    <string name="atelier_music_pick">Choisir un morceau</string>
+    <string name="atelier_music_change">Changer</string>
+    <string name="atelier_music_remove">Retirer</string>
+    <string name="atelier_music_hint">Coupée à la longueur de la vidéo, avec un fondu à la fin. Si elle est plus courte, elle reprend du début.</string>
+    <string name="export_done_no_music">Rangée dans Movies/TossIt, sans musique : le morceau n\'a pas pu être lu.</string>
 </resources>

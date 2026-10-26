@@ -25,6 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.OpenableColumns
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,6 +97,8 @@ class AtelierViewModel(app: Application) : AndroidViewModel(app) {
     var transition by mutableStateOf(SlideTransition.RANDOM)
     var slowMotion by mutableStateOf(true)
     var photoSeconds by mutableIntStateOf(5)
+    var music by mutableStateOf<android.net.Uri?>(null) // morceau choisi sur le téléphone
+    var musicName by mutableStateOf("")
     private var started = false
 
     /** Une seule fois : effets repris du diaporama, liste des dossiers (Favoris en tête s'il y en a). */
@@ -261,7 +268,7 @@ private fun EffectsStep(vm: AtelierViewModel, onClose: () -> Unit) {
         SlidePreview(selection, vm.transition, vm.slowMotion, onClick = {})
         Button(
             onClick = {
-                ExportService.start(context, ExportJob(vm.picks, vm.transition, vm.slowMotion, vm.photoSeconds))
+                ExportService.start(context, ExportJob(vm.picks, vm.transition, vm.slowMotion, vm.photoSeconds, vm.music))
                 Toast.makeText(context, launched, Toast.LENGTH_LONG).show()
                 onClose()
             },
@@ -288,6 +295,39 @@ private fun EffectsStep(vm: AtelierViewModel, onClose: () -> Unit) {
             vm.photoSeconds = it
             vm.picks = vm.picks.take(vm.max) // une durée plus longue peut faire dépasser 5 min
         }
+        MusicRow(vm)
+    }
+}
+
+/**
+ * Musique : aucune, ou un morceau du téléphone choisi dans le sélecteur de fichiers d'Android (aucune autorisation :
+ * l'accès porte sur ce seul fichier, gardé pour que la fabrication en arrière-plan puisse le lire).
+ */
+@Composable
+private fun MusicRow(vm: AtelierViewModel) {
+    val context = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        vm.music = uri
+        vm.musicName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: ""
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.atelier_music), style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (vm.music == null) stringResource(R.string.atelier_music_none) else vm.musicName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (vm.music != null) TextButton(onClick = { vm.music = null }) { Text(stringResource(R.string.atelier_music_remove)) }
+            OutlinedButton(onClick = { pick.launch(arrayOf("audio/*")) }) {
+                Text(stringResource(if (vm.music == null) R.string.atelier_music_pick else R.string.atelier_music_change))
+            }
+        }
+        Text(stringResource(R.string.atelier_music_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

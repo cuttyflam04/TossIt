@@ -207,4 +207,11 @@
     <string name="export_open">Open</string>
     <string name="export_failed">The video couldn\'t be created.</string>
     <string name="export_busy">A video is already being created.</string>
+    <string name="atelier_music">Music</string>
+    <string name="atelier_music_none">None</string>
+    <string name="atelier_music_pick">Pick a song</string>
+    <string name="atelier_music_change">Change</string>
+    <string name="atelier_music_remove">Remove</string>
+    <string name="atelier_music_hint">Cut to the video\'s length, with a fade at the end. If it\'s shorter, it starts over.</string>
+    <string name="export_done_no_music">Saved in Movies/TossIt, without music: the song couldn\'t be read.</string>
 </resources>

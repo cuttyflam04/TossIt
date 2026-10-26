@@ -53,11 +53,11 @@ class ExportService : Service() {
         work = scope.launch {
             var shown = -1
             val result = try {
-                val uri = VideoExporter(applicationContext).export(job) { p ->
+                val result = VideoExporter(applicationContext).export(job) { p ->
                     val percent = (p * 100).toInt()
                     if (percent != shown) { shown = percent; notify(PROGRESS_ID, progress(p)) }
                 }
-                done(uri)
+                done(result.uri, result.musicFailed)
             } catch (e: CancellationException) {
                 null // annulée : pas de notification de résultat
             } catch (e: Exception) {
@@ -100,7 +100,7 @@ class ExportService : Service() {
         )
         .build()
 
-    private fun done(uri: Uri): Notification {
+    private fun done(uri: Uri, musicFailed: Boolean): Notification {
         val open = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         val share = Intent.createChooser(
             Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
@@ -109,7 +109,7 @@ class ExportService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.export_done))
-            .setContentText(getString(R.string.export_done_where))
+            .setContentText(getString(if (musicFailed) R.string.export_done_no_music else R.string.export_done_where))
             .setContentIntent(PendingIntent.getActivity(this, 2, open, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .addAction(Notification.Action.Builder(null, getString(R.string.export_open), PendingIntent.getActivity(this, 3, open, PendingIntent.FLAG_IMMUTABLE)).build())
@@ -136,7 +136,8 @@ class ExportService : Service() {
                     .putExtra("ids", job.ids.toLongArray())
                     .putExtra("transition", job.transition.name)
                     .putExtra("slowMotion", job.slowMotion)
-                    .putExtra("photoSeconds", job.photoSeconds),
+                    .putExtra("photoSeconds", job.photoSeconds)
+                    .putExtra("music", job.music?.toString()),
             )
         }
 
@@ -147,6 +148,7 @@ class ExportService : Service() {
                 transition = runCatching { SlideTransition.valueOf(getStringExtra("transition")!!) }.getOrDefault(SlideTransition.RANDOM),
                 slowMotion = getBooleanExtra("slowMotion", true),
                 photoSeconds = getIntExtra("photoSeconds", 5),
+                music = getStringExtra("music")?.let(Uri::parse),
             )
         }
     }
