@@ -35,7 +35,15 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /** Ce que l'atelier demande : les photos dans l'ordre choisi, les effets, et le morceau choisi sur le téléphone (ou rien). */
-data class ExportJob(val ids: List<Long>, val transition: SlideTransition, val slowMotion: Boolean, val photoSeconds: Int, val music: Uri? = null)
+data class ExportJob(
+    val ids: List<Long>,
+    val transition: SlideTransition,
+    val slowMotion: Boolean,
+    val photoSeconds: Int,
+    val music: Uri? = null, // morceau du téléphone…
+    val musicStartMs: Long = 0, // … à partir de ce passage
+    val composedSeed: Long? = null, // ou musique composée par l'app
+)
 
 /** Vidéo fabriquée ; [musicFailed] si le morceau n'a pas pu être lu (la vidéo est alors sans musique). */
 data class ExportResult(val uri: Uri, val musicFailed: Boolean)
@@ -59,16 +67,25 @@ class VideoExporter(private val context: Context) {
         try {
             // 1. Images → vidéo seule, dans un fichier de travail.
             val video = File(work, "video.mp4")
-            val share = if (job.music != null) 0.9f else 0.97f
+            val withMusic = job.music != null || job.composedSeed != null
+            val share = if (withMusic) 0.9f else 0.97f
             Encoder(MediaMuxer(video.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)).use { encoder ->
                 render(items, job, plan, timeline, encoder) { onProgress(it * share) }
             }
             // 2. Musique (facultative), à la durée exacte de la vidéo.
             var musicFailed = false
-            val music = job.music?.let { source ->
+            val music = if (!withMusic) null else {
                 val out = File(work, "music.m4a")
                 try {
-                    encodeMusic(context, source, timeline.totalMs * 1000, out)
+                    val durationUs = timeline.totalMs * 1000
+                    val seed = job.composedSeed
+                    if (seed != null) {
+                        val wav = File(work, "composee.wav")
+                        MusicComposer(seed).writeWav(wav, durationUs)
+                        encodeMusic(context, Uri.fromFile(wav), durationUs, out)
+                    } else {
+                        encodeMusic(context, job.music!!, durationUs, out, job.musicStartMs * 1000)
+                    }
                     out
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

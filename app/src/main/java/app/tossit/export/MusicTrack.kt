@@ -20,12 +20,13 @@ import kotlin.coroutines.coroutineContext
  * (et le reprend du début s'il est plus court), applique les fondus [musicGain], passe en stéréo au plus,
  * et le réencode en AAC dans [out] (.m4a). Sans bibliothèque : MediaExtractor + MediaCodec.
  */
-internal suspend fun encodeMusic(context: Context, source: Uri, durationUs: Long, out: File) {
+internal suspend fun encodeMusic(context: Context, source: Uri, durationUs: Long, out: File, startUs: Long = 0) {
     val extractor = MediaExtractor().apply { setDataSource(context, source, null) }
     val track = (0 until extractor.trackCount).firstOrNull {
         extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
     } ?: run { extractor.release(); error("aucune piste audio") }
     extractor.selectTrack(track)
+    if (startUs > 0) extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC) // passage choisi
     val inFormat = extractor.getTrackFormat(track)
     val decoder = MediaCodec.createDecoderByType(inFormat.getString(MediaFormat.KEY_MIME)!!).apply { configure(inFormat, null, null, 0); start() }
     var sampleRate = inFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -54,7 +55,7 @@ internal suspend fun encodeMusic(context: Context, source: Uri, durationUs: Long
                 if (i >= 0) {
                     var size = extractor.readSampleData(decoder.getInputBuffer(i)!!, 0)
                     if (size < 0 && producedAny && queuedFrames < neededFrames()) {
-                        extractor.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                        extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC) // reprend au début du passage
                         size = extractor.readSampleData(decoder.getInputBuffer(i)!!, 0)
                     }
                     if (size < 0) {

@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
                     AllFilesPrompt()
                     RequestNotificationsOnce()
                     UpdateDialog()
+                    app.tossit.export.VideoReadyDialog() // vidéo de l'atelier tout juste prête
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
