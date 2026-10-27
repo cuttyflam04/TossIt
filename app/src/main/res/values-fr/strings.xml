@@ -144,22 +144,22 @@
     <string name="theme_dark">Sombre</string>
     <string name="setting_language">Langue</string>
     <string name="language_system">Système</string>
-    <string name="setting_navigation">Navigation (Random et diaporama)</string>
+    <string name="setting_navigation">Navigation</string>
     <string name="nav_swipe">Glisser</string>
     <string name="nav_edge_tap">Toucher un bord</string>
-    <string name="setting_immersive">Mode immersif : masquer l\'interface sur un média seul (toucher le centre pour l\'afficher)</string>
-    <string name="setting_folder_ribbon">Afficher le dossier d\'origine sur le média</string>
+    <string name="setting_immersive">Mode immersif</string>
+    <string name="setting_folder_ribbon">Dossier d\'origine</string>
     <string name="setting_swipe_animation">Animation des swipes</string>
     <string name="swipe_tilted">Inclinée</string>
     <string name="swipe_simple">Simple (sans inclinaison)</string>
-    <string name="setting_sensitivity">Sensibilité des swipes</string>
+    <string name="setting_sensitivity">Sensibilité</string>
     <string name="sensitivity_low">Faible</string>
     <string name="sensitivity_normal">Normale</string>
     <string name="sensitivity_high">Forte</string>
-    <string name="setting_invert">Inverser haut et bas (haut = corbeille, bas = déplacer)</string>
-    <string name="setting_sound">Son des vidéos activé par défaut</string>
-    <string name="setting_undo">Durée du bouton « Annuler »</string>
-    <string name="setting_reshuffle">Remélanger le paquet Random</string>
+    <string name="setting_invert">Inverser haut et bas</string>
+    <string name="setting_sound">Son activé</string>
+    <string name="setting_undo">Bouton « Annuler »</string>
+    <string name="setting_reshuffle">Remélanger le paquet</string>
     <string name="reshuffle_title">Remélanger le paquet ?</string>
     <string name="reshuffle_text">Tous les médias redeviennent « à voir », dans un nouvel ordre.</string>
     <string name="widget_label">TossIt au hasard</string>
@@ -168,7 +168,7 @@
     <string name="widget_next">Une autre photo</string>
     <string name="widget_favorites_label">TossIt favoris</string>
     <string name="widget_favorites_description">Une photo favorite au hasard, renouvelée toutes les heures</string>
-    <string name="widget_show">Dévoiler la photo 10 secondes</string>
+    <string name="widget_show">Dévoiler la photo</string>
     <string name="widget_hide">Masquer la photo</string>
     <string name="update_channel">Mises à jour</string>
     <string name="update_ready_title">TossIt %1$s est prête</string>
@@ -231,4 +231,51 @@
         <item quantity="many">%1$d photos</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
+
+    <!-- 1.3.3 : paramètres en sections, gestes vidéo -->
+    <string name="section_appearance">Apparence</string>
+    <string name="section_gestures">Tri et gestes</string>
+    <string name="section_display">Affichage</string>
+    <string name="section_videos">Vidéos</string>
+    <string name="section_favorites">Favoris</string>
+    <string name="section_widgets">Widgets</string>
+    <string name="section_storage">Rangement</string>
+    <string name="section_random">Random</string>
+    <string name="section_updates">Mises à jour</string>
+    <string name="section_about">À propos</string>
+    <string name="setting_theme_desc">Suit le téléphone, ou toujours clair ou sombre</string>
+    <string name="setting_language_desc">Pour TossIt seulement</string>
+    <string name="setting_start_tab">Ouvrir sur</string>
+    <string name="setting_start_tab_desc">L\'onglet affiché à l\'ouverture</string>
+    <string name="setting_swipe_animation_desc">« Incliné » suit le doigt comme une carte</string>
+    <string name="setting_navigation_desc">Dans Random et le diaporama</string>
+    <string name="setting_sensitivity_desc">Distance à parcourir avant que le geste compte</string>
+    <string name="setting_invert_desc">Haut = corbeille, bas = déplacer</string>
+    <string name="setting_vibrations">Vibrations</string>
+    <string name="setting_vibrations_desc">Une petite vibration au tri et aux favoris</string>
+    <string name="setting_undo_desc">Combien de temps il reste à l\'écran</string>
+    <string name="setting_immersive_desc">Masque les boutons sur un média seul. Touche le centre pour les afficher.</string>
+    <string name="setting_folder_ribbon_desc">Indique d\'où vient chaque média</string>
+    <string name="setting_sound_desc">Les vidéos démarrent avec le son</string>
+    <string name="setting_seek">Double toucher pour sauter</string>
+    <string name="setting_seek_desc">À gauche on recule, à droite on avance</string>
+    <string name="setting_speed">Appui long pour accélérer</string>
+    <string name="setting_speed_desc">En tenant, glisse vers le haut pour verrouiller</string>
+    <string name="setting_video_end">À la fin d\'une vidéo</string>
+    <string name="setting_video_end_desc">Dans Random et les Favoris</string>
+    <string name="video_end_replay">Rejouer</string>
+    <string name="video_end_next">Passer à la suivante</string>
+    <string name="setting_fav_order">Ordre</string>
+    <string name="setting_fav_order_desc">Comment tes favoris sont rangés</string>
+    <string name="fav_order_recent">Plus récents</string>
+    <string name="fav_order_oldest">Plus anciens</string>
+    <string name="fav_order_random">Au hasard</string>
+    <string name="setting_veil">Voile remis après</string>
+    <string name="setting_veil_desc">Quand tu dévoiles une photo sur un widget</string>
+    <string name="setting_reshuffle_desc">Tout redevient « à voir »</string>
+    <string name="about_byline">TossIt · par SS Monarch · Aracho Dommum</string>
+    <string name="about_site">Page de téléchargement</string>
+    <string name="about_site_desc">Pour partager TossIt ou la réinstaller</string>
+    <string name="about_open">Ouvrir</string>
+    <string name="atelier_music_preparing">Préparation…</string>
 </resources>

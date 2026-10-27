@@ -25,7 +25,10 @@ const val THUMB_SIZE_PX = 512
  */
 fun installImageLoader(context: Context) {
     SingletonImageLoader.setSafe {
-        ImageLoader.Builder(context).bitmapFactoryExifOrientationStrategy(ExifOrientationStrategy.IGNORE).build()
+        ImageLoader.Builder(context)
+            .bitmapFactoryExifOrientationStrategy(ExifOrientationStrategy.IGNORE)
+            .components { add(coil3.gif.AnimatedImageDecoder.Factory()) } // GIF (et WebP) animés
+            .build()
     }
 }
 

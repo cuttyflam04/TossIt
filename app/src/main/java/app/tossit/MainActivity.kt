@@ -1,6 +1,7 @@
 package app.tossit
 
 import android.content.Intent
+import kotlinx.coroutines.flow.first
 import android.graphics.Color
 import android.os.Bundle
 import android.view.KeyEvent
@@ -91,6 +92,8 @@ class MainActivity : ComponentActivity() {
         Updates.schedule(this) // vérification tous les 3 jours (une seule planification)
         val launcher = MediaRequestLauncher(this)
         val settings = SettingsStore(this)
+        // Onglet de démarrage : lu une fois, avant le premier affichage (lecture locale, quelques millisecondes).
+        val startTab = kotlinx.coroutines.runBlocking { settings.startTab.first() }
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
             val dark = when (theme) {
@@ -104,7 +107,12 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
                 onDispose {}
             }
+            val uiPrefs by kotlinx.coroutines.flow.combine(
+                settings.videoSeekSeconds, settings.videoSpeed, settings.videoEndNext, settings.vibrations,
+            ) { seek, speed, endNext, vibrations -> app.tossit.media.UiPrefs(seek, speed, endNext, vibrations) }
+                .collectAsStateWithLifecycle(app.tossit.media.UiPrefs())
             TossItTheme(dark = dark) {
+              androidx.compose.runtime.CompositionLocalProvider(app.tossit.media.LocalUiPrefs provides uiPrefs) {
                 if (hasAccess) {
                     RequestMediaLocationIfMissing()
                     AllFilesPrompt()
@@ -114,7 +122,7 @@ class MainActivity : ComponentActivity() {
                     // Le lecteur se superpose : l'onglet courant reste en mémoire pendant le diaporama.
                     var slideshow by remember { mutableStateOf<Slideshow?>(null) }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                    var currentTab by rememberSaveable { mutableStateOf(Tab.RANDOM) }
+                    var currentTab by rememberSaveable { mutableStateOf(Tab.valueOf(startTab.name)) }
                     // Photo touchée sur un widget : ouverte en plein écran dans Random.
                     LaunchedEffect(widgetMediaId) {
                         val id = widgetMediaId ?: return@LaunchedEffect
@@ -146,6 +154,7 @@ class MainActivity : ComponentActivity() {
                     // Surface : fond et couleur de texte du thème (hors Scaffold, le texte serait noir sur fond sombre).
                     Surface { PermissionScreen(onGranted = { hasAccess = true }) }
                 }
+              }
             }
         }
     }

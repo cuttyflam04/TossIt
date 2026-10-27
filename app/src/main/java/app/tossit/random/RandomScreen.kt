@@ -72,6 +72,8 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val prefs = app.tossit.media.LocalUiPrefs.current
 
     val undo = state.undo
     val undoText = stringResource(R.string.undo)
@@ -104,12 +106,20 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
             onToggleFolder = vm::toggleFolder,
             onSelectAll = vm::selectAll,
             onSelectNone = vm::selectNone,
-            onSwipe = { action -> state.current?.let { vm.onSwipe(action, it.id, launcher::run) } },
+            onSwipe = { action ->
+                if (prefs.vibrations) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                state.current?.let { vm.onSwipe(action, it.id, launcher::run) }
+            },
             onReshuffle = vm::reshuffle,
             onPickFolder = { vm.move(it, launcher::run) },
             onCancelMove = vm::cancelMove,
             // Ignoré pendant une opération (envol, corbeille…) : il viserait le média suivant.
-            onToggleFavorite = { if (!state.busy) state.current?.let { vm.toggleFavorite(it.id, launcher::run) } },
+            onToggleFavorite = {
+                if (!state.busy) state.current?.let {
+                    if (prefs.vibrations) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                    vm.toggleFavorite(it.id, launcher::run)
+                }
+            },
             onShare = { shareMedia(context, it) },
             onCrop = { cropping = it },
             onToggleGrid = { vm.setGridMode(!state.gridMode) },
@@ -154,6 +164,7 @@ fun RandomContent(
     onTogglePin: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val endNext = app.tossit.media.LocalUiPrefs.current.endNext
     val current = state.current
     var showInfo by remember { mutableStateOf(false) }
     var choosingFolders by rememberSaveable { mutableStateOf(false) }
@@ -235,6 +246,8 @@ fun RandomContent(
                         onZoomChange = { zoomed = it },
                         showControls = controlsVisible,
                         onSoundOn = { sound = true },
+                        loop = !endNext,
+                        onEnded = { if (endNext) onSwipe(SwipeAction.NEXT) }, // réglage « à la fin : la suivante »
                     )
                 }
             }

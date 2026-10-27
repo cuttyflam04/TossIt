@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import app.tossit.R
 import app.tossit.ui.Choices
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -51,24 +54,45 @@ fun MusicPicker(vm: AtelierViewModel, videoMs: Long) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    fun stop() { player?.release(); player = null }
+    var preparing by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) } // une seule écoute à la fois : la précédente est annulée
+    fun stop() {
+        job?.cancel()
+        job = null
+        player?.release()
+        player = null
+        preparing = false
+    }
     DisposableEffect(Unit) { onDispose { stop() } }
 
+    // Préparation (composition du morceau, ouverture du fichier) hors du fil principal, puis 15 s d'écoute.
     fun listen(prepare: suspend () -> Pair<String, Int>) { // (chemin ou adresse, départ en ms)
         stop()
-        scope.launch {
-            val (source, startMs) = prepare()
-            player = MediaPlayer().apply {
-                setDataSource(context, Uri.parse(source))
-                prepare()
-                seekTo(startMs)
-                setOnCompletionListener { stop() }
-                start()
+        preparing = true
+        job = scope.launch {
+            val mp = runCatching {
+                val (source, startMs) = prepare()
+                withContext(Dispatchers.IO) {
+                    MediaPlayer().apply {
+                        setDataSource(context, Uri.parse(source))
+                        prepare()
+                        seekTo(startMs)
+                    }
+                }
+            }.getOrNull()
+            preparing = false
+            if (mp == null || !isActive) {
+                mp?.release()
+                return@launch
             }
-            kotlinx.coroutines.delay(LISTEN_MS)
+            player = mp
+            mp.setOnCompletionListener { stop() }
+            mp.start()
+            delay(LISTEN_MS)
             stop()
         }
     }
+    val busy = preparing || player != null
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -102,7 +126,7 @@ fun MusicPicker(vm: AtelierViewModel, videoMs: Long) {
             MusicMode.COMPOSED -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.atelier_music_melody, (vm.composedSeed % 10_000).let { if (it < 0) -it else it }), Modifier.weight(1f))
                 TextButton(onClick = { stop(); vm.composedSeed = Random.nextLong() }) { Text(stringResource(R.string.atelier_music_another)) }
-                ListenButton(playing = player != null, onStop = ::stop) {
+                ListenButton(preparing, playing = player != null, onStop = ::stop) {
                     listen {
                         val wav = File(context.cacheDir, "ecoute.wav")
                         withContext(Dispatchers.IO) { MusicComposer(vm.composedSeed).writeWav(wav, LISTEN_MS * 1000) }
@@ -120,7 +144,7 @@ fun MusicPicker(vm: AtelierViewModel, videoMs: Long) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(vm.musicName, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         TextButton(onClick = { pick.launch(arrayOf("audio/*")) }) { Text(stringResource(R.string.atelier_music_change)) }
-                        ListenButton(playing = player != null, onStop = ::stop) { listen { uri.toString() to vm.musicStartMs.toInt() } }
+                        ListenButton(preparing, playing = player != null, onStop = ::stop) { listen { uri.toString() to vm.musicStartMs.toInt() } }
                     }
                     // Passage : tout le morceau est permis ; s'il reste moins que la vidéo, la musique reprend au début du passage.
                     val lastStart = (vm.musicDurationMs - minOf(videoMs, vm.musicDurationMs)).coerceAtLeast(0)
@@ -128,7 +152,8 @@ fun MusicPicker(vm: AtelierViewModel, videoMs: Long) {
                         Text(stringResource(R.string.atelier_music_start, clock(vm.musicStartMs)), style = MaterialTheme.typography.bodyMedium)
                         Slider(
                             value = vm.musicStartMs.toFloat(),
-                            onValueChange = { stop(); vm.musicStartMs = it.toLong() },
+                            onValueChange = { vm.musicStartMs = it.toLong() },
+                            onValueChangeFinished = { if (busy) listen { uri.toString() to vm.musicStartMs.toInt() } },
                             valueRange = 0f..lastStart.toFloat(),
                         )
                     }
@@ -142,9 +167,17 @@ fun MusicPicker(vm: AtelierViewModel, videoMs: Long) {
 }
 
 @Composable
-private fun ListenButton(playing: Boolean, onStop: () -> Unit, onListen: () -> Unit) {
-    OutlinedButton(onClick = { if (playing) onStop() else onListen() }) {
-        Text(stringResource(if (playing) R.string.atelier_music_stop else R.string.atelier_music_listen))
+private fun ListenButton(preparing: Boolean, playing: Boolean, onStop: () -> Unit, onListen: () -> Unit) {
+    OutlinedButton(onClick = { if (playing || preparing) onStop() else onListen() }) {
+        Text(
+            stringResource(
+                when {
+                    preparing -> R.string.atelier_music_preparing
+                    playing -> R.string.atelier_music_stop
+                    else -> R.string.atelier_music_listen
+                },
+            ),
+        )
     }
 }
 

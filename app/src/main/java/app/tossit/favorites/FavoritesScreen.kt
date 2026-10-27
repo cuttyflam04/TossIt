@@ -1,5 +1,7 @@
 package app.tossit.favorites
 
+import kotlinx.coroutines.flow.first
+
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -84,7 +86,12 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun refresh() {
-        _items.value = repo.favorites().sortedByDescending { it.dateTaken }
+        val all = repo.favorites()
+        _items.value = when (settings.favoritesOrder.first()) {
+            app.tossit.data.FavoritesOrder.RECENT -> all.sortedByDescending { it.dateTaken }
+            app.tossit.data.FavoritesOrder.OLDEST -> all.sortedBy { it.dateTaken }
+            app.tossit.data.FavoritesOrder.RANDOM -> all.shuffled()
+        }
     }
 
     fun toggleFavorite(item: MediaItem, run: RequestRunner) {
@@ -160,6 +167,7 @@ fun FullscreenViewer(
     showRibbon: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val uiPrefs = app.tossit.media.LocalUiPrefs.current
     var index by remember { mutableIntStateOf(start) }
     var heart by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
@@ -217,6 +225,8 @@ fun FullscreenViewer(
                     onZoomChange = { zoomed = it },
                     showControls = controlsVisible,
                     onSoundOn = { sound = true },
+                    loop = !uiPrefs.endNext,
+                    onEnded = { if (uiPrefs.endNext && index < items.lastIndex) index++ }, // réglage « à la fin : la suivante »
                 )
             }
             if (showRibbon) FolderRibbon(item.relativePath, Modifier.align(Alignment.TopStart).padding(12.dp))

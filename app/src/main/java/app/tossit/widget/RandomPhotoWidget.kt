@@ -21,6 +21,7 @@ import app.tossit.data.MediaRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.roundToInt
@@ -38,7 +39,7 @@ class FavoritePhotoWidget : PhotoWidget() {
 /**
  * Widget photo, sans bibliothèque (AppWidgetProvider + RemoteViews).
  * - Une photo tirée au hasard parmi [candidates], renouvelée toutes les heures (updatePeriodMillis) et à la flèche.
- * - Voilée (floutée) par défaut ; l'œil la dévoile, et le voile revient seul après [REVEAL_MS].
+ * - Voilée (floutée) par défaut ; l'œil la dévoile, et le voile revient seul après le délai réglé (Paramètres).
  * - Toucher la photo l'ouvre dans TossIt (onglet Random, plein écran).
  * La photo affichée par chaque widget est gardée dans des SharedPreferences, pour la dévoiler sans en changer.
  */
@@ -61,7 +62,7 @@ abstract class PhotoWidget : AppWidgetProvider() {
             }
             ACTION_VEIL -> background {
                 val revealed = !prefs(context).getBoolean("revealed_$id", false)
-                if (revealed) scheduleReveil(context, id) else cancelReveil(context, id)
+                if (revealed) scheduleReveil(context, id, app.tossit.data.SettingsStore(context).widgetVeilSeconds.first() * 1000L) else cancelReveil(context, id)
                 show(context, id, pickNew = false, revealed = revealed)
             }
             ACTION_REVEIL -> background { show(context, id, pickNew = false, revealed = false) }
@@ -86,10 +87,10 @@ abstract class PhotoWidget : AppWidgetProvider() {
         }
     }
 
-    /** Remet le voile après [REVEAL_MS]. Même PendingIntent par widget : un nouveau dévoilement remplace l'ancienne alarme. */
-    private fun scheduleReveil(context: Context, id: Int) {
+    /** Remet le voile après [delayMs] (réglage, 10 s par défaut). Même PendingIntent par widget : un nouveau dévoilement remplace l'ancienne alarme. */
+    private fun scheduleReveil(context: Context, id: Int, delayMs: Long) {
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val at = SystemClock.elapsedRealtime() + REVEAL_MS
+        val at = SystemClock.elapsedRealtime() + delayMs
         val intent = action(context, id, ACTION_REVEIL)
         if (alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent)

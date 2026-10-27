@@ -147,22 +147,22 @@
     <string name="theme_dark">Dark</string>
     <string name="setting_language">Language</string>
     <string name="language_system">System</string>
-    <string name="setting_navigation">Navigation (Random and slideshow)</string>
+    <string name="setting_navigation">Navigation</string>
     <string name="nav_swipe">Swipe</string>
     <string name="nav_edge_tap">Tap an edge</string>
-    <string name="setting_immersive">Immersive mode: hide the interface when viewing one item (tap the center to show it)</string>
-    <string name="setting_folder_ribbon">Show the source folder on the media</string>
+    <string name="setting_immersive">Immersive mode</string>
+    <string name="setting_folder_ribbon">Source folder</string>
     <string name="setting_swipe_animation">Swipe animation</string>
     <string name="swipe_tilted">Tilted</string>
     <string name="swipe_simple">Simple (no tilt)</string>
-    <string name="setting_sensitivity">Swipe sensitivity</string>
+    <string name="setting_sensitivity">Sensitivity</string>
     <string name="sensitivity_low">Low</string>
     <string name="sensitivity_normal">Normal</string>
     <string name="sensitivity_high">High</string>
-    <string name="setting_invert">Invert up and down (up = trash, down = move)</string>
-    <string name="setting_sound">Video sound on by default</string>
-    <string name="setting_undo">Undo button duration</string>
-    <string name="setting_reshuffle">Reshuffle the Random deck</string>
+    <string name="setting_invert">Invert up and down</string>
+    <string name="setting_sound">Sound on</string>
+    <string name="setting_undo">Undo button</string>
+    <string name="setting_reshuffle">Reshuffle the deck</string>
     <string name="reshuffle_title">Reshuffle the deck?</string>
     <string name="reshuffle_text">Everything becomes “to see” again, in a new order.</string>
     <string name="widget_label">TossIt random</string>
@@ -171,7 +171,7 @@
     <string name="widget_next">Another photo</string>
     <string name="widget_favorites_label">TossIt favorites</string>
     <string name="widget_favorites_description">A random favorite photo, renewed every hour</string>
-    <string name="widget_show">Show the photo for 10 seconds</string>
+    <string name="widget_show">Show the photo</string>
     <string name="widget_hide">Hide the photo</string>
     <string name="update_channel">Updates</string>
     <string name="update_ready_title">TossIt %1$s is ready</string>
@@ -233,4 +233,53 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
+
+    <!-- 1.3.3 : paramètres en sections, gestes vidéo -->
+    <string name="section_appearance">Appearance</string>
+    <string name="section_gestures">Sorting &amp; gestures</string>
+    <string name="section_display">Display</string>
+    <string name="section_videos">Videos</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="section_widgets">Widgets</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_random">Random</string>
+    <string name="section_updates">Updates</string>
+    <string name="section_about">About</string>
+    <string name="setting_theme_desc">Follow the phone, or always light or dark</string>
+    <string name="setting_language_desc">For TossIt only</string>
+    <string name="setting_start_tab">Opens on</string>
+    <string name="setting_start_tab_desc">The tab you see when you open the app</string>
+    <string name="setting_swipe_animation_desc">Tilted follows your finger like a card</string>
+    <string name="setting_navigation_desc">In Random and the slideshow</string>
+    <string name="setting_sensitivity_desc">How far to swipe before it counts</string>
+    <string name="setting_invert_desc">Up = trash, down = move</string>
+    <string name="setting_vibrations">Vibrations</string>
+    <string name="setting_vibrations_desc">A small buzz when you sort or add a favorite</string>
+    <string name="setting_undo_desc">How long it stays on screen</string>
+    <string name="setting_immersive_desc">Hides the buttons on a single item. Tap the center to show them.</string>
+    <string name="setting_folder_ribbon_desc">Shows where each item comes from</string>
+    <string name="setting_sound_desc">Videos start with sound</string>
+    <string name="setting_seek">Double tap to skip</string>
+    <string name="setting_seek_desc">Left side goes back, right side goes forward</string>
+    <string name="setting_speed">Hold to speed up</string>
+    <string name="setting_speed_desc">Slide up while holding to lock it</string>
+    <string name="setting_video_end">When a video ends</string>
+    <string name="setting_video_end_desc">In Random and Favorites</string>
+    <string name="video_end_replay">Replay</string>
+    <string name="video_end_next">Next one</string>
+    <string name="setting_fav_order">Order</string>
+    <string name="setting_fav_order_desc">How your favorites are listed</string>
+    <string name="fav_order_recent">Newest</string>
+    <string name="fav_order_oldest">Oldest</string>
+    <string name="fav_order_random">Shuffled</string>
+    <string name="setting_veil">Hide again after</string>
+    <string name="setting_veil_desc">When you reveal a photo on a widget</string>
+    <string name="setting_reshuffle_desc">Everything becomes “to see” again</string>
+    <string name="about_byline">TossIt · by SS Monarch · Aracho Dommum</string>
+    <string name="about_site">Download page</string>
+    <string name="about_site_desc">To share TossIt or reinstall it</string>
+    <string name="about_open">Open</string>
+    <string name="atelier_music_preparing">Preparing…</string>
+    <string name="seek_back" translatable="false">−%1$d s</string>
+    <string name="seek_forward" translatable="false">+%1$d s</string>
 </resources>

@@ -3,6 +3,9 @@ package app.tossit.media
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Row
@@ -89,8 +92,23 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
     }
 }
 
+/** Réglages de lecture et de ressenti, fournis par MainActivity à tous les écrans. */
+data class UiPrefs(
+    val seekSeconds: Int = 10, // double toucher à gauche / à droite d'une vidéo
+    val speed: Float = 2f, // appui long sur une vidéo
+    val endNext: Boolean = false, // fin de vidéo : passer à la suivante (sinon rejouer)
+    val vibrations: Boolean = true, // petite vibration quand un geste trie un média
+)
+
+val LocalUiPrefs = staticCompositionLocalOf { UiPrefs() }
+
+/** Distance (vers le haut) qui verrouille la vitesse rapide pendant un appui long. */
+private val LOCK_DISTANCE = 72.dp
+
 /**
  * Image (Coil) ou vidéo (ExoPlayer). Un seul lecteur par MediaView, réutilisé d'un média à l'autre.
+ * Vidéo : double toucher à gauche / à droite = recul / avance de [UiPrefs.seekSeconds], au centre = [onDoubleTap] ;
+ * appui long = vitesse [UiPrefs.speed] tant qu'on tient ; en tenant, glisser vers le haut la verrouille.
  * Sur une vidéo, un toucher inverse le son et [onDoubleTap] reçoit le double-tap (le lecteur capte les touchers).
  * Sans [loop], [onEnded] est appelé en fin de vidéo (ou si elle est illisible).
  * [onTap] reçoit d'abord le toucher (position x en fraction de la largeur) ; s'il renvoie false, le son s'inverse :
@@ -122,6 +140,13 @@ fun MediaView(
     val latestOnToggleSound by rememberUpdatedState(onToggleSound)
     val latestOnSoundOn by rememberUpdatedState(onSoundOn)
     val latestIsVideo by rememberUpdatedState(item.isVideo)
+    val prefs = LocalUiPrefs.current
+    val latestPrefs by rememberUpdatedState(prefs)
+    var fast by remember(item.id) { mutableStateOf(false) } // appui long en cours
+    var locked by remember(item.id) { mutableStateOf(false) } // vitesse rapide verrouillée
+    var seekDir by remember { mutableIntStateOf(0) } // -1 / +1 : retour visuel du double toucher
+    var seekTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(fast, locked, prefs.speed) { player.setPlaybackSpeed(if (fast || locked) prefs.speed else 1f) }
 
     // Bouton volume + du téléphone (voir MainActivity.dispatchKeyEvent) : active le son de la vidéo.
     LaunchedEffect(Unit) {
@@ -193,15 +218,50 @@ fun MediaView(
                         setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                     }
                 },
-                modifier = Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            if (!latestOnTap(it.x / size.width)) latestOnToggleSound?.invoke() ?: run { sound = !sound }
-                        },
-                        onDoubleTap = { latestOnDoubleTap() },
-                    )
-                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                if (!latestOnTap(it.x / size.width)) latestOnToggleSound?.invoke() ?: run { sound = !sound }
+                            },
+                            onDoubleTap = {
+                                val x = it.x / size.width
+                                val dir = if (x < 1f / 3) -1 else if (x > 2f / 3) 1 else 0
+                                if (dir == 0) {
+                                    latestOnDoubleTap()
+                                } else {
+                                    val target = player.currentPosition + dir * latestPrefs.seekSeconds * 1000L
+                                    player.seekTo(target.coerceIn(0L, player.duration.coerceAtLeast(0L)))
+                                    seekDir = dir
+                                    seekTick++
+                                }
+                            },
+                        )
+                    }
+                    // Après le précédent dans la chaîne : reçoit les événements d'abord, et les consomme pendant un
+                    // appui long (ni toucher, ni swipe de tri ne partent alors).
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                            press.consume()
+                            fast = true
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!locked && down.position.y - change.position.y > LOCK_DISTANCE.toPx()) locked = true
+                                event.changes.forEach { it.consume() }
+                                if (!change.pressed) break
+                            }
+                            fast = false
+                        }
+                    },
             )
+            SeekFlash(seekDir, seekTick, latestPrefs.seekSeconds)
+            if (fast || locked) {
+                SpeedPill(prefs.speed, locked, onUnlock = { locked = false }, Modifier.align(Alignment.TopCenter).padding(top = 72.dp))
+            }
         }
         // Image de la vidéo tant que la lecture n'a pas affiché sa première image, ou si elle a échoué.
         if (failed || !firstFrame) {
@@ -222,6 +282,46 @@ fun MediaView(
             )
         }
     }
+}
+
+/** « −10 s » / « +10 s » qui apparaît du côté touché, puis s'efface. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SeekFlash(dir: Int, tick: Int, seconds: Int) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) {
+        if (tick == 0) return@LaunchedEffect
+        visible = true
+        delay(650)
+        visible = false
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible && dir != 0,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = Modifier.align(if (dir < 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp),
+    ) {
+        Text(
+            stringResource(if (dir < 0) R.string.seek_back else R.string.seek_forward, seconds),
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(horizontal = 18.dp, vertical = 12.dp),
+        )
+    }
+}
+
+/** Pastille de vitesse : « ×2 » pendant l'appui long, « ×2 🔒 » verrouillée (la toucher déverrouille). */
+@Composable
+private fun SpeedPill(speed: Float, locked: Boolean, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    val label = "×" + (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')) + if (locked) " 🔒" else ""
+    Text(
+        label,
+        color = MaterialTheme.colorScheme.onPrimary,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .then(if (locked) Modifier.clickable(onClick = onUnlock) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 private val MEDIA_AUDIO = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()

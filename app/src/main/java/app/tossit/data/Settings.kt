@@ -25,6 +25,12 @@ enum class MediaFilter { ALL, PHOTOS, VIDEOS }
 /** Suivant/précédent : en glissant à gauche/droite, ou en touchant le tiers droit/gauche de l'écran. */
 enum class NavMode { SWIPE, EDGE_TAP }
 
+/** Ordre des Favoris. */
+enum class FavoritesOrder { RECENT, OLDEST, RANDOM }
+
+/** Onglet ouvert au lancement de l'app (noms identiques à ceux de l'énumération Tab). */
+enum class StartTab { RANDOM, FAVORITES, SLIDESHOW }
+
 class SettingsStore(context: Context) {
     private val store = context.applicationContext.dataStore
 
@@ -46,6 +52,13 @@ class SettingsStore(context: Context) {
         val cropFallbackExplained = booleanPreferencesKey("crop_fallback_explained")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
+        val startTab = stringPreferencesKey("start_tab")
+        val vibrations = booleanPreferencesKey("vibrations")
+        val videoSeekSeconds = intPreferencesKey("video_seek_seconds")
+        val videoSpeed = floatPreferencesKey("video_speed")
+        val videoEndNext = booleanPreferencesKey("video_end_next")
+        val favoritesOrder = stringPreferencesKey("favorites_order")
+        val widgetVeilSeconds = intPreferencesKey("widget_veil_seconds")
         val deckOrder = stringPreferencesKey("deck_order") // anciennes versions, effacé au démarrage
         val deckPosition = intPreferencesKey("deck_position")
     }
@@ -90,6 +103,30 @@ class SettingsStore(context: Context) {
     suspend fun setGridColumns(key: String, columns: Int) = set(Keys.gridColumns(key), columns)
     val randomGridMode: Flow<Boolean> = store.data.map { it[Keys.randomGridMode] ?: false }
     suspend fun setRandomGridMode(value: Boolean) = set(Keys.randomGridMode, value)
+
+    val startTab: Flow<StartTab> = store.data.map { p -> p[Keys.startTab]?.let { runCatching { StartTab.valueOf(it) }.getOrNull() } ?: StartTab.RANDOM }
+    suspend fun setStartTab(value: StartTab) = set(Keys.startTab, value.name)
+
+    /** Petite vibration quand un geste trie un média (défaut : oui). */
+    val vibrations: Flow<Boolean> = store.data.map { it[Keys.vibrations] ?: true }
+    suspend fun setVibrations(value: Boolean) = set(Keys.vibrations, value)
+
+    /** Vidéos : saut du double toucher (s), vitesse de l'appui long, et fin de vidéo (rejouer ou passer à la suivante). */
+    val videoSeekSeconds: Flow<Int> = store.data.map { it[Keys.videoSeekSeconds] ?: 10 }
+    suspend fun setVideoSeekSeconds(value: Int) = set(Keys.videoSeekSeconds, value)
+    val videoSpeed: Flow<Float> = store.data.map { it[Keys.videoSpeed] ?: 2f }
+    suspend fun setVideoSpeed(value: Float) = set(Keys.videoSpeed, value)
+    val videoEndNext: Flow<Boolean> = store.data.map { it[Keys.videoEndNext] ?: false }
+    suspend fun setVideoEndNext(value: Boolean) = set(Keys.videoEndNext, value)
+
+    val favoritesOrder: Flow<FavoritesOrder> = store.data.map { p ->
+        p[Keys.favoritesOrder]?.let { runCatching { FavoritesOrder.valueOf(it) }.getOrNull() } ?: FavoritesOrder.RECENT
+    }
+    suspend fun setFavoritesOrder(value: FavoritesOrder) = set(Keys.favoritesOrder, value.name)
+
+    /** Délai avant que le voile du widget revienne (s). */
+    val widgetVeilSeconds: Flow<Int> = store.data.map { it[Keys.widgetVeilSeconds] ?: 10 }
+    suspend fun setWidgetVeilSeconds(value: Int) = set(Keys.widgetVeilSeconds, value)
 
     val slideshowConfig: Flow<SlideshowConfig> = store.data.map { slideshowConfigFromJson(it[Keys.slideshow]) }
     suspend fun setSlideshowConfig(value: SlideshowConfig) = set(Keys.slideshow, value.toJson())
