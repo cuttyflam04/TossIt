@@ -56,11 +56,11 @@
     <string name="play">Play</string>
     <string name="all_files_title">Tidy into your other folders too?</string>
     <string name="all_files_text">At first, Android only lets TossIt tidy into photo folders (Camera, Pictures…). To also tidy into Downloads, WhatsApp or any other folder, turn on “All files access”. You can change your mind in Settings.</string>
-    <string name="all_files_open">Open the switch</string>
+    <string name="all_files_open">Open</string>
     <string name="later">Later</string>
-    <string name="all_files_setting">Move into any folder (all files access)</string>
-    <string name="all_files_on">On: every folder is available.</string>
-    <string name="all_files_off">Off: photo and video folders only.</string>
+    <string name="all_files_setting">Access to all folders</string>
+    <string name="all_files_on">On</string>
+    <string name="all_files_off">Off: photo and video folders only</string>
     <string name="all_folders">All folders</string>
     <string name="error_name_empty">Empty name</string>
     <string name="error_name_slash">The / character isn\'t allowed</string>
@@ -162,7 +162,7 @@
     <string name="setting_invert">Invert up and down</string>
     <string name="setting_sound">Sound on</string>
     <string name="setting_undo">Undo button</string>
-    <string name="setting_reshuffle">Reshuffle the deck</string>
+    <string name="setting_reshuffle">Reshuffle Random</string>
     <string name="reshuffle_title">Reshuffle the deck?</string>
     <string name="reshuffle_text">Everything becomes “to see” again, in a new order.</string>
     <string name="widget_label">TossIt random</string>
@@ -178,9 +178,9 @@
     <string name="update_install">Install</string>
     <string name="update_allow_install">Allow TossIt to install its updates, then come back.</string>
     <string name="update_failed">The update couldn\'t be installed.</string>
-    <string name="update_auto">Check for updates automatically</string>
-    <string name="update_auto_hint">Every 3 days. It\'s the only thing TossIt goes online for.</string>
-    <string name="update_check_now">Check now</string>
+    <string name="update_auto">Automatic check</string>
+    <string name="update_auto_hint">Every 3 days, TossIt\'s only connection</string>
+    <string name="update_check_now">Check</string>
     <string name="update_checking">Checking…</string>
     <string name="update_up_to_date">TossIt is up to date.</string>
     <string name="update_check_failed">Couldn\'t check right now. Check your connection.</string>
@@ -237,49 +237,30 @@
     <!-- 1.3.3 : paramètres en sections, gestes vidéo -->
     <string name="section_appearance">Appearance</string>
     <string name="section_gestures">Sorting &amp; gestures</string>
-    <string name="section_display">Display</string>
     <string name="section_videos">Videos</string>
-    <string name="section_favorites">Favorites</string>
-    <string name="section_widgets">Widgets</string>
-    <string name="section_storage">Storage</string>
-    <string name="section_random">Random</string>
     <string name="section_updates">Updates</string>
     <string name="section_about">About</string>
-    <string name="setting_theme_desc">Follow the phone, or always light or dark</string>
-    <string name="setting_language_desc">For TossIt only</string>
     <string name="setting_start_tab">Opens on</string>
-    <string name="setting_start_tab_desc">The tab you see when you open the app</string>
-    <string name="setting_swipe_animation_desc">Tilted follows your finger like a card</string>
-    <string name="setting_navigation_desc">In Random and the slideshow</string>
-    <string name="setting_sensitivity_desc">How far to swipe before it counts</string>
     <string name="setting_invert_desc">Up = trash, down = move</string>
     <string name="setting_vibrations">Vibrations</string>
-    <string name="setting_vibrations_desc">A small buzz when you sort or add a favorite</string>
-    <string name="setting_undo_desc">How long it stays on screen</string>
-    <string name="setting_immersive_desc">Hides the buttons on a single item. Tap the center to show them.</string>
-    <string name="setting_folder_ribbon_desc">Shows where each item comes from</string>
-    <string name="setting_sound_desc">Videos start with sound</string>
-    <string name="setting_seek">Double tap to skip</string>
-    <string name="setting_seek_desc">Left side goes back, right side goes forward</string>
+    <string name="setting_immersive_desc">Tap the center to show the buttons</string>
+    <string name="setting_seek">Skip</string>
+    <string name="setting_seek_desc">Double tap left or right</string>
     <string name="setting_speed">Hold to speed up</string>
-    <string name="setting_speed_desc">Slide up while holding to lock it</string>
+    <string name="setting_speed_desc">Slide up while holding to lock</string>
     <string name="setting_video_end">When a video ends</string>
-    <string name="setting_video_end_desc">In Random and Favorites</string>
     <string name="video_end_replay">Replay</string>
     <string name="video_end_next">Next one</string>
-    <string name="setting_fav_order">Order</string>
-    <string name="setting_fav_order_desc">How your favorites are listed</string>
+    <string name="setting_fav_order">Favorites order</string>
     <string name="fav_order_recent">Newest</string>
     <string name="fav_order_oldest">Oldest</string>
     <string name="fav_order_random">Shuffled</string>
-    <string name="setting_veil">Hide again after</string>
-    <string name="setting_veil_desc">When you reveal a photo on a widget</string>
-    <string name="setting_reshuffle_desc">Everything becomes “to see” again</string>
+    <string name="setting_veil">Widget veil returns after</string>
     <string name="about_byline">TossIt · by SS Monarch · Aracho Dommum</string>
     <string name="about_site">Download page</string>
-    <string name="about_site_desc">To share TossIt or reinstall it</string>
     <string name="about_open">Open</string>
     <string name="atelier_music_preparing">Preparing…</string>
     <string name="seek_back" translatable="false">−%1$d s</string>
     <string name="seek_forward" translatable="false">+%1$d s</string>
+    <string name="section_favorites_widgets">Favorites &amp; widgets</string>
 </resources>

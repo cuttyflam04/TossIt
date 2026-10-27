@@ -58,6 +58,14 @@ fun SwipeableMedia(
     var width by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val latestOnAction by rememberUpdatedState(onAction)
+    val view = androidx.compose.ui.platform.LocalView.current
+    val latestVibrate by rememberUpdatedState(app.tossit.media.LocalUiPrefs.current.vibrations)
+    val fire: (SwipeAction) -> Unit = remember {
+        { action ->
+            if (latestVibrate) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+            latestOnAction(action)
+        }
+    }
     val latestOnDoubleTap by rememberUpdatedState(onDoubleTap)
     val latestOnCenterTap by rememberUpdatedState(onCenterTap)
     val latestEnabled by rememberUpdatedState(enabled)
@@ -77,7 +85,7 @@ fun SwipeableMedia(
                 scope.launch {
                     val dir = if (action == SwipeAction.NEXT) -1f else 1f // suivant part à gauche, comme une page
                     offset.animateTo(Offset(dir * width * 1.5f, 0f), tween(Motion.SHORT + 50, easing = Motion.Exit))
-                    latestOnAction(action)
+                    fire(action)
                 }
             }
             action != null
@@ -127,7 +135,7 @@ fun SwipeableMedia(
                                 SwipeAction.MOVE -> Offset(0f, sign(v.y) * h * 0.15f)
                             }
                             offset.animateTo(target, tween(Motion.SHORT + 50, easing = Motion.Exit))
-                            latestOnAction(action)
+                            fire(action)
                         }
                     },
                     onDragCancel = { if (!leaving) scope.launch { offset.animateTo(Offset.Zero, spring()) } },

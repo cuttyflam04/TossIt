@@ -106,10 +106,7 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
             onToggleFolder = vm::toggleFolder,
             onSelectAll = vm::selectAll,
             onSelectNone = vm::selectNone,
-            onSwipe = { action ->
-                if (prefs.vibrations) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
-                state.current?.let { vm.onSwipe(action, it.id, launcher::run) }
-            },
+            onSwipe = { action -> state.current?.let { vm.onSwipe(action, it.id, launcher::run) } },
             onReshuffle = vm::reshuffle,
             onPickFolder = { vm.move(it, launcher::run) },
             onCancelMove = vm::cancelMove,

@@ -183,7 +183,9 @@ fun FullscreenViewer(
     var sound by remember(item.id) { mutableStateOf(false) }
     var zoomed by remember(item.id) { mutableStateOf(false) }
     var settled by remember { mutableIntStateOf(0) } // au premier ou dernier favori : retour en place
+    val view = androidx.compose.ui.platform.LocalView.current
     val toggle = {
+        if (uiPrefs.vibrations) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
         heart++
         onToggleFavorite(item)
     }

@@ -144,7 +144,7 @@ fun SettingsScreen(
 
         Section("🎨", R.string.section_appearance) {
             ChoiceRow(
-                R.string.setting_theme, R.string.setting_theme_desc,
+                R.string.setting_theme,
                 listOf(
                     stringResource(R.string.theme_system) to ThemeMode.SYSTEM,
                     stringResource(R.string.theme_light) to ThemeMode.LIGHT,
@@ -154,7 +154,7 @@ fun SettingsScreen(
             ) { vm.save { setTheme(it) } }
             LanguageRow()
             ChoiceRow(
-                R.string.setting_start_tab, R.string.setting_start_tab_desc,
+                R.string.setting_start_tab,
                 listOf(
                     stringResource(R.string.tab_random) to StartTab.RANDOM,
                     stringResource(R.string.tab_favorites) to StartTab.FAVORITES,
@@ -162,21 +162,23 @@ fun SettingsScreen(
                 ),
                 startTab,
             ) { vm.save { setStartTab(it) } }
-            ChoiceRow(
-                R.string.setting_swipe_animation, R.string.setting_swipe_animation_desc,
-                listOf(stringResource(R.string.swipe_tilted) to true, stringResource(R.string.swipe_simple) to false),
-                tilt,
-            ) { vm.save { setTiltSwipe(it) } }
+            SwitchRow(R.string.setting_immersive, immersive, R.string.setting_immersive_desc) { vm.save { setImmersive(it) } }
+            SwitchRow(R.string.setting_folder_ribbon, ribbon) { vm.save { setShowFolderRibbon(it) } }
         }
 
         Section("👆", R.string.section_gestures) {
             ChoiceRow(
-                R.string.setting_navigation, R.string.setting_navigation_desc,
+                R.string.setting_navigation,
                 listOf(stringResource(R.string.nav_swipe) to NavMode.SWIPE, stringResource(R.string.nav_edge_tap) to NavMode.EDGE_TAP),
                 navMode,
             ) { vm.save { setNavMode(it) } }
             ChoiceRow(
-                R.string.setting_sensitivity, R.string.setting_sensitivity_desc,
+                R.string.setting_swipe_animation,
+                listOf(stringResource(R.string.swipe_tilted) to true, stringResource(R.string.swipe_simple) to false),
+                tilt,
+            ) { vm.save { setTiltSwipe(it) } }
+            ChoiceRow(
+                R.string.setting_sensitivity,
                 listOf(
                     stringResource(R.string.sensitivity_low) to 0.35f,
                     stringResource(R.string.sensitivity_normal) to 0.25f,
@@ -184,34 +186,32 @@ fun SettingsScreen(
                 ),
                 threshold,
             ) { vm.save { setSwipeThreshold(it) } }
-            SwitchRow(R.string.setting_invert, R.string.setting_invert_desc, inverted) { vm.save { setInvertGestures(it) } }
-            SwitchRow(R.string.setting_vibrations, R.string.setting_vibrations_desc, vibrations) { vm.save { setVibrations(it) } }
-            ChoiceRow(R.string.setting_undo, R.string.setting_undo_desc, secondsOptions(listOf(3, 5, 10)), undo) { vm.save { setUndoSeconds(it) } }
-        }
-
-        Section("🖼️", R.string.section_display) {
-            SwitchRow(R.string.setting_immersive, R.string.setting_immersive_desc, immersive) { vm.save { setImmersive(it) } }
-            SwitchRow(R.string.setting_folder_ribbon, R.string.setting_folder_ribbon_desc, ribbon) { vm.save { setShowFolderRibbon(it) } }
+            SwitchRow(R.string.setting_invert, inverted, R.string.setting_invert_desc) { vm.save { setInvertGestures(it) } }
+            SwitchRow(R.string.setting_vibrations, vibrations) { vm.save { setVibrations(it) } }
+            ChoiceRow(R.string.setting_undo, secondsOptions(listOf(3, 5, 10)), undo) { vm.save { setUndoSeconds(it) } }
+            Padded { AllFilesSettingRow() }
+            ButtonRow(R.string.setting_reshuffle, R.string.reshuffle) { confirmReshuffle = true }
         }
 
         Section("🎬", R.string.section_videos) {
-            SwitchRow(R.string.setting_sound, R.string.setting_sound_desc, sound) { vm.save { setVideoSoundOn(it) } }
-            ChoiceRow(R.string.setting_seek, R.string.setting_seek_desc, secondsOptions(listOf(5, 10, 15)), seek) { vm.save { setVideoSeekSeconds(it) } }
+            SwitchRow(R.string.setting_sound, sound) { vm.save { setVideoSoundOn(it) } }
+            ChoiceRow(R.string.setting_seek, secondsOptions(listOf(5, 10, 15)), seek, R.string.setting_seek_desc) { vm.save { setVideoSeekSeconds(it) } }
             ChoiceRow(
-                R.string.setting_speed, R.string.setting_speed_desc,
+                R.string.setting_speed,
                 listOf("×1,5" to 1.5f, "×2" to 2f, "×3" to 3f),
                 speed,
+                R.string.setting_speed_desc,
             ) { vm.save { setVideoSpeed(it) } }
             ChoiceRow(
-                R.string.setting_video_end, R.string.setting_video_end_desc,
+                R.string.setting_video_end,
                 listOf(stringResource(R.string.video_end_replay) to false, stringResource(R.string.video_end_next) to true),
                 endNext,
             ) { vm.save { setVideoEndNext(it) } }
         }
 
-        Section("❤️", R.string.section_favorites) {
+        Section("❤️", R.string.section_favorites_widgets) {
             ChoiceRow(
-                R.string.setting_fav_order, R.string.setting_fav_order_desc,
+                R.string.setting_fav_order,
                 listOf(
                     stringResource(R.string.fav_order_recent) to FavoritesOrder.RECENT,
                     stringResource(R.string.fav_order_oldest) to FavoritesOrder.OLDEST,
@@ -219,22 +219,13 @@ fun SettingsScreen(
                 ),
                 favOrder,
             ) { vm.save { setFavoritesOrder(it) } }
-        }
-
-        Section("🧩", R.string.section_widgets) {
-            ChoiceRow(R.string.setting_veil, R.string.setting_veil_desc, secondsOptions(listOf(5, 10, 30)), veil) { vm.save { setWidgetVeilSeconds(it) } }
-        }
-
-        Section("📁", R.string.section_storage) { Padded { AllFilesSettingRow() } }
-
-        Section("🔀", R.string.section_random) {
-            ButtonRow(R.string.setting_reshuffle, R.string.setting_reshuffle_desc, R.string.reshuffle) { confirmReshuffle = true }
+            ChoiceRow(R.string.setting_veil, secondsOptions(listOf(5, 10, 30)), veil) { vm.save { setWidgetVeilSeconds(it) } }
         }
 
         Section("⬇️", R.string.section_updates) { Padded { UpdatesSettingRow() } }
 
         Section("✨", R.string.section_about) {
-            ButtonRow(R.string.about_site, R.string.about_site_desc, R.string.about_open) {
+            ButtonRow(R.string.about_site, R.string.about_open) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SITE)))
             }
             Text(
@@ -271,15 +262,17 @@ private fun Section(emoji: String, title: Int, content: @Composable ColumnScope.
 
 /** Les lignes déjà toutes faites (accès aux fichiers, mises à jour) : seulement la marge de la carte. */
 @Composable
-private fun Padded(content: @Composable () -> Unit) {
+private fun ColumnScope.Padded(content: @Composable () -> Unit) = Divided {
     Column(Modifier.padding(16.dp)) { content() }
 }
 
 @Composable
-private fun Label(title: Int, desc: Int, modifier: Modifier = Modifier) {
+private fun Label(title: Int, desc: Int?, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-        Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (desc != null) {
+            Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -290,7 +283,7 @@ private fun ColumnScope.Divided(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.SwitchRow(title: Int, desc: Int, checked: Boolean, onChange: (Boolean) -> Unit) = Divided {
+private fun ColumnScope.SwitchRow(title: Int, checked: Boolean, desc: Int? = null, onChange: (Boolean) -> Unit) = Divided {
     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(title, desc, Modifier.weight(1f).padding(end = 12.dp))
         Switch(checked = checked, onCheckedChange = onChange)
@@ -299,8 +292,8 @@ private fun ColumnScope.SwitchRow(title: Int, desc: Int, checked: Boolean, onCha
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> ColumnScope.ChoiceRow(title: Int, desc: Int, options: List<Pair<String, T>>, selected: T, onSelect: (T) -> Unit) = Divided {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+private fun <T> ColumnScope.ChoiceRow(title: Int, options: List<Pair<String, T>>, selected: T, desc: Int? = null, onSelect: (T) -> Unit) = Divided {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
         Label(title, desc)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (label, value) ->
@@ -311,9 +304,9 @@ private fun <T> ColumnScope.ChoiceRow(title: Int, desc: Int, options: List<Pair<
 }
 
 @Composable
-private fun ColumnScope.ButtonRow(title: Int, desc: Int, button: Int, onClick: () -> Unit) = Divided {
+private fun ColumnScope.ButtonRow(title: Int, button: Int, onClick: () -> Unit) = Divided {
     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(title, desc, Modifier.weight(1f).padding(end = 12.dp))
+        Label(title, null, Modifier.weight(1f).padding(end = 12.dp))
         OutlinedButton(onClick = onClick) { Text(stringResource(button)) }
     }
 }
@@ -328,7 +321,7 @@ private fun ColumnScope.LanguageRow() {
     val localeManager = LocalContext.current.getSystemService(LocaleManager::class.java)
     var language by remember { mutableStateOf(localeManager.applicationLocales.toLanguageTags().take(2)) } // "" = système
     ChoiceRow(
-        R.string.setting_language, R.string.setting_language_desc,
+        R.string.setting_language,
         listOf(stringResource(R.string.language_system) to "", "Français" to "fr", "English" to "en"),
         language,
     ) {
