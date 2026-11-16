@@ -19,8 +19,15 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.net.Uri
-import app.tossit.crop.cropTargetPath
+import android.media.ExifInterface
+import app.tossit.crop.CropOutput
+import app.tossit.crop.CropResult
+import app.tossit.crop.CropStore
+import app.tossit.crop.OutFormat
+import app.tossit.crop.cropOutput
 import app.tossit.crop.mapCropRect
+import app.tossit.crop.replaceWithCrop
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import android.os.Bundle
 import android.os.Handler
@@ -140,45 +147,131 @@ class MediaRepository(context: Context) {
     }
 
     /**
-     * Enregistre la zone [rect] (fractions de l'image affichée) dans une copie `<nom>_crop.jpg`, JPEG 95, dans le
-     * dossier de l'original s'il l'accepte, sinon dans Pictures/TossIt/ (voir cropTargetPath).
-     * L'original n'est jamais touché ; en cas d'erreur l'entrée en attente est supprimée.
-     * Retourne le dossier où la copie a été enregistrée, ou null en cas d'échec.
+     * Remplace la photo par sa zone [fractions] (fractions de l'image affichée) : l'original part à la corbeille
+     * Android, la version rognée prend son dossier, son nom, sa date et son favori (voir replaceWithCrop pour l'ordre).
      */
-    suspend fun saveCrop(item: MediaItem, rect: FloatArray): String? = withContext(Dispatchers.IO) {
-        val target = cropTargetPath(item.relativePath)
-        val nextToOriginal = target != item.relativePath && hasAllFilesAccess()
-        val g = geometry(item) ?: return@withContext null.also {
-            Log.w(TAG, "crop: dimensions illisibles pour ${item.relativePath}${item.name}")
+    suspend fun cropItem(item: MediaItem, fractions: FloatArray, run: RequestRunner): CropResult<MediaItem> {
+        val out = cropOutput(item.name, item.mimeType)
+        val store = object : CropStore<MediaItem> {
+            override suspend fun canWriteIn(item: MediaItem) = folderAccepts(item.relativePath, false) || hasAllFilesAccess()
+            override suspend fun trash(item: MediaItem) = request { run(trashRequest(listOf(item), true)) }
+            override suspend fun untrash(item: MediaItem) = request { run(trashRequest(listOf(item), false)) }
+            override suspend fun write(original: MediaItem, bytes: ByteArray, out: CropOutput) = writeCrop(original, bytes, out, run)
         }
-        val r = mapCropRect(rect[0], rect[1], rect[2], rect[3], g.rotation, g.rawWidth, g.rawHeight)
-        var copy: Uri? = null
+        return replaceWithCrop(store, item, out) { encodeCrop(item, fractions, out.format) }
+    }
+
+    /** Annule un rognage : la version rognée est supprimée, puis l'original sort de la corbeille. */
+    suspend fun undoCrop(original: MediaItem, crop: MediaItem, run: RequestRunner): Boolean {
+        val deleted = withContext(Dispatchers.IO) {
+            val byMediaStore = try {
+                resolver.delete(crop.uri, null, null) > 0
+            } catch (e: SecurityException) {
+                false
+            }
+            byMediaStore || (hasAllFilesAccess() && File(storageRoot, crop.relativePath + crop.name).let { f ->
+                f.delete().also { if (it) scan(f.path) }
+            })
+        }
+        if (!deleted) Log.w(TAG, "crop: annulation, version rognée non supprimée")
+        return deleted && request { run(trashRequest(listOf(original), false)) }
+    }
+
+    /** Une requête qui lève une exception (média disparu entre-temps…) compte comme un refus. */
+    private suspend fun request(block: suspend () -> Boolean) = try {
+        block()
+    } catch (e: IllegalArgumentException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    /** Zone découpée, tournée, encodée dans [format] ; JPEG : dates et appareil recopiés de l'original. */
+    private suspend fun encodeCrop(item: MediaItem, fractions: FloatArray, format: OutFormat): ByteArray? = withContext(Dispatchers.IO) {
         try {
-            val values = ContentValues().apply {
-                put(FileColumns.DISPLAY_NAME, "${item.name.substringBeforeLast('.')}_crop.jpg")
-                put(FileColumns.MIME_TYPE, "image/jpeg")
-                put(FileColumns.RELATIVE_PATH, target)
-                put(FileColumns.IS_PENDING, 1)
+            val g = geometry(item) ?: return@withContext null
+            val r = mapCropRect(fractions[0], fractions[1], fractions[2], fractions[3], g.rotation, g.rawWidth, g.rawHeight)
+            if (r[2] - r[0] < 1 || r[3] - r[1] < 1) return@withContext null
+            val bitmap = bitmapFor(item, g, r)
+            val compress = when (format) {
+                OutFormat.JPEG -> Bitmap.CompressFormat.JPEG
+                OutFormat.PNG -> Bitmap.CompressFormat.PNG
+                OutFormat.WEBP -> Bitmap.CompressFormat.WEBP_LOSSY
             }
-            if (nextToOriginal) return@withContext saveCropFile(item, bitmapFor(item, g, r))
-            copy = resolver.insert(images, values) ?: return@withContext null.also {
-                Log.w(TAG, "crop: insertion refusée dans $target")
+            val bytes = ByteArrayOutputStream().use {
+                check(bitmap.compress(compress, 95, it))
+                it.toByteArray()
             }
-            // ponytail: région décodée en pleine résolution ; inSampleSize si une région dépasse ~50 Mpx
-            val region = resolver.openInputStream(item.uri)!!.use {
-                BitmapRegionDecoder.newInstance(it)!!.decodeRegion(Rect(r[0], r[1], r[2], r[3]), null)
-            }
-            val bitmap = if (g.rotation == 0) region else {
-                Bitmap.createBitmap(region, 0, 0, region.width, region.height, Matrix().apply { postRotate(g.rotation.toFloat()) }, true)
-            }
-            resolver.openOutputStream(copy)!!.use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
-            resolver.update(copy, ContentValues().apply { put(FileColumns.IS_PENDING, 0) }, null, null)
-            target
+            if (format == OutFormat.JPEG) withExif(item, bytes) else bytes
         } catch (e: Exception) {
-            Log.w(TAG, "crop: échec pour ${item.relativePath}${item.name}", e)
-            copy?.let { resolver.delete(it, null, null) }
+            Log.w(TAG, "crop: encodage impossible pour ${item.relativePath}${item.name}", e)
             null
         }
+    }
+
+    /** Recopie dates et appareil de l'original dans le JPEG ; orientation « normale » (la rotation est appliquée). */
+    private fun withExif(item: MediaItem, jpeg: ByteArray): ByteArray {
+        val temp = File.createTempFile("crop", ".jpg", appContext.cacheDir)
+        return try {
+            temp.writeBytes(jpeg)
+            val source = resolver.openInputStream(item.uri)?.use { ExifInterface(it) } ?: return jpeg
+            val target = ExifInterface(temp.path)
+            EXIF_TAGS.forEach { tag -> source.getAttribute(tag)?.let { target.setAttribute(tag, it) } }
+            target.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+            target.saveAttributes()
+            temp.readBytes()
+        } catch (e: Exception) {
+            Log.w(TAG, "crop: EXIF non recopié", e)
+            jpeg
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /**
+     * Écrit la version rognée dans le dossier de l'original : par MediaStore (DCIM/, Pictures/), sinon par le
+     * système de fichiers (accès à tous les fichiers). null en cas d'échec, sans rien laisser derrière.
+     */
+    private suspend fun writeCrop(original: MediaItem, bytes: ByteArray, out: CropOutput, run: RequestRunner): MediaItem? {
+        if (folderAccepts(original.relativePath, false)) {
+            val id = withContext(Dispatchers.IO) {
+                var uri: Uri? = null
+                try {
+                    val values = ContentValues().apply {
+                        put(FileColumns.DISPLAY_NAME, out.displayName)
+                        put(FileColumns.MIME_TYPE, out.mimeType)
+                        put(FileColumns.RELATIVE_PATH, original.relativePath)
+                        put(FileColumns.DATE_TAKEN, original.dateTaken)
+                        if (original.isFavorite) put(FileColumns.IS_FAVORITE, 1)
+                        put(FileColumns.IS_PENDING, 1)
+                    }
+                    uri = resolver.insert(images, values) ?: return@withContext null
+                    resolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                    resolver.update(uri, ContentValues().apply { put(FileColumns.IS_PENDING, 0) }, null, null)
+                    ContentUris.parseId(uri)
+                } catch (e: Exception) {
+                    Log.w(TAG, "crop: écriture MediaStore impossible dans ${original.relativePath}", e)
+                    uri?.let { resolver.delete(it, null, null) }
+                    null
+                }
+            } ?: return null
+            return item(id)
+        }
+        val file = File(storageRoot, original.relativePath + out.displayName)
+        val id = withContext(Dispatchers.IO) {
+            if (file.exists()) return@withContext null // jamais d'écrasement
+            try {
+                file.writeBytes(bytes)
+                scan(file.path)?.let { ContentUris.parseId(it) }
+            } catch (e: Exception) {
+                Log.w(TAG, "crop: écriture fichier impossible dans ${original.relativePath}", e)
+                file.delete()
+                null
+            }
+        } ?: return null
+        val crop = item(id) ?: return null
+        if (!original.isFavorite) return crop
+        return if (request { run(favoriteRequest(listOf(crop), true)) }) crop.copy(isFavorite = true) else crop
     }
 
     @OptIn(FlowPreview::class)
@@ -220,6 +313,7 @@ class MediaRepository(context: Context) {
                 val height = c.getColumnIndexOrThrow(FileColumns.HEIGHT)
                 val favorite = c.getColumnIndexOrThrow(FileColumns.IS_FAVORITE)
                 val orientation = c.getColumnIndexOrThrow(FileColumns.ORIENTATION)
+                val mime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
                 buildList {
                     while (c.moveToNext()) {
                         val isVideo = c.getInt(type) == FileColumns.MEDIA_TYPE_VIDEO
@@ -235,6 +329,7 @@ class MediaRepository(context: Context) {
                                 height = c.getInt(height),
                                 isFavorite = c.getInt(favorite) == 1,
                                 orientation = if (isVideo) 0 else c.getInt(orientation),
+                                mimeType = c.getString(mime).orEmpty(),
                             ),
                         )
                     }
@@ -251,21 +346,6 @@ class MediaRepository(context: Context) {
         return if (g.rotation == 0) region else {
             Bitmap.createBitmap(region, 0, 0, region.width, region.height, Matrix().apply { postRotate(g.rotation.toFloat()) }, true)
         }
-    }
-
-    /** Copie rognée écrite directement à côté de l'original (accès à tous les fichiers), sans écraser. */
-    private suspend fun saveCropFile(item: MediaItem, bitmap: Bitmap): String? {
-        val dir = File(storageRoot, item.relativePath)
-        val base = item.name.substringBeforeLast('.') + "_crop"
-        val file = generateSequence(0) { it + 1 }.map { File(dir, if (it == 0) "$base.jpg" else "$base ($it).jpg") }.first { !it.exists() }
-        try {
-            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
-        } catch (e: Exception) {
-            file.delete() // pas de JPEG à moitié écrit à côté de l'original
-            throw e
-        }
-        scan(file.path)
-        return item.relativePath
     }
 
     /** Image réduite (côté max ~[maxSide] px), tournée selon MediaStore, pour le widget. null si illisible. */
@@ -291,7 +371,13 @@ class MediaRepository(context: Context) {
         val PROJECTION = arrayOf(
             FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DISPLAY_NAME, FileColumns.RELATIVE_PATH,
             FileColumns.DATE_TAKEN, FileColumns.DATE_MODIFIED, FileColumns.SIZE, FileColumns.WIDTH,
-            FileColumns.HEIGHT, FileColumns.IS_FAVORITE, FileColumns.ORIENTATION,
+            FileColumns.HEIGHT, FileColumns.IS_FAVORITE, FileColumns.ORIENTATION, FileColumns.MIME_TYPE,
+        )
+
+        /** Balises EXIF recopiées de l'original dans un rognage JPEG. */
+        val EXIF_TAGS = listOf(
+            ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+            ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL,
         )
     }
 }

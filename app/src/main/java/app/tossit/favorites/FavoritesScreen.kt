@@ -37,6 +37,12 @@ import app.tossit.data.MediaItem
 import app.tossit.data.MediaRepository
 import app.tossit.data.MediaRequestLauncher
 import app.tossit.data.RequestRunner
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.key
+import kotlinx.coroutines.withTimeoutOrNull
 import app.tossit.data.SettingsStore
 import app.tossit.media.ActionsBar
 import app.tossit.media.FolderRibbon
@@ -85,13 +91,66 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val undoSeconds: StateFlow<Int> = settings.undoSeconds.stateIn(viewModelScope, SharingStarted.Eagerly, 5)
+
+    /** Dernier rognage annulable : (original à la corbeille, version rognée). */
+    private val _cropUndo = MutableStateFlow<Pair<MediaItem, MediaItem>?>(null)
+    val cropUndo: StateFlow<Pair<MediaItem, MediaItem>?> = _cropUndo.asStateFlow()
+    private val _message = MutableStateFlow<Int?>(null)
+    val message: StateFlow<Int?> = _message.asStateFlow()
+    private var lastOrder: app.tossit.data.FavoritesOrder? = null
+
     private suspend fun refresh() {
         val all = repo.favorites()
-        _items.value = when (settings.favoritesOrder.first()) {
+        val order = settings.favoritesOrder.first()
+        val previous = _items.value
+        _items.value = when (order) {
             app.tossit.data.FavoritesOrder.RECENT -> all.sortedByDescending { it.dateTaken }
             app.tossit.data.FavoritesOrder.OLDEST -> all.sortedBy { it.dateTaken }
-            app.tossit.data.FavoritesOrder.RANDOM -> all.shuffled()
+            // Mélangé une fois ; ensuite chacun garde son rang (un rognage ne déplace pas la photo).
+            app.tossit.data.FavoritesOrder.RANDOM ->
+                if (previous == null || lastOrder != order) all.shuffled() else keepOrder(previous, all) { it.id }
         }
+        lastOrder = order
+    }
+
+    /** Met [item] au rang [index] de la liste, à la place de [replaced]. */
+    private fun putAt(index: Int, item: MediaItem, replaced: MediaItem) {
+        val rest = _items.value.orEmpty().filterNot { it.id == item.id || it.id == replaced.id }
+        _items.value = rest.toMutableList().apply { add(index.coerceIn(0, size), item) }
+    }
+
+    /** Rogne [item] (au rang [index] du visionneur) : la version rognée prend sa place. true si remplacée. */
+    suspend fun crop(item: MediaItem, index: Int, fractions: FloatArray, run: RequestRunner): Boolean =
+        when (val result = repo.cropItem(item, fractions, run)) {
+            is app.tossit.crop.CropResult.Done -> {
+                putAt(index, result.crop, item)
+                _cropUndo.value = item to result.crop
+                true
+            }
+            app.tossit.crop.CropResult.NotAllowed -> false.also { _message.value = R.string.crop_not_allowed }
+            app.tossit.crop.CropResult.Failed -> false.also { _message.value = R.string.crop_failed }
+        }
+
+    fun undoCrop(run: RequestRunner) {
+        val (original, crop) = _cropUndo.value ?: return
+        _cropUndo.value = null
+        viewModelScope.launch {
+            val index = _items.value.orEmpty().indexOfFirst { it.id == crop.id }
+            if (repo.undoCrop(original, crop, run)) {
+                if (index >= 0) putAt(index, original, crop)
+            } else {
+                _message.value = R.string.restore_failed
+            }
+        }
+    }
+
+    fun cropUndoExpired() {
+        _cropUndo.value = null
+    }
+
+    fun messageShown() {
+        _message.value = null
     }
 
     fun toggleFavorite(item: MediaItem, run: RequestRunner) {
@@ -121,8 +180,27 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
     val context = LocalContext.current
     val list = items
 
+    // « Rognée · Annuler », et messages d'échec du rognage.
+    val snackbar = remember { SnackbarHostState() }
+    val cropUndo by vm.cropUndo.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val undoSeconds by vm.undoSeconds.collectAsStateWithLifecycle()
+    val undoText = stringResource(R.string.undo)
+    LaunchedEffect(cropUndo) {
+        if (cropUndo == null) return@LaunchedEffect
+        val result = withTimeoutOrNull(undoSeconds * 1000L) {
+            snackbar.showSnackbar(context.getString(R.string.cropped), actionLabel = undoText, duration = SnackbarDuration.Indefinite)
+        }
+        if (result == SnackbarResult.ActionPerformed) vm.undoCrop(launcher::run) else vm.cropUndoExpired()
+    }
+    LaunchedEffect(message) {
+        val m = message ?: return@LaunchedEffect
+        snackbar.showSnackbar(context.getString(m))
+        vm.messageShown()
+    }
+
     val index = opened
-    when {
+    Box(modifier) { when {
         list == null -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         index != null && list.isNotEmpty() -> {
             BackHandler { opened = null }
@@ -131,21 +209,26 @@ fun FavoritesScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifie
                 start = index.coerceAtMost(list.lastIndex),
                 onShare = { shareMedia(context, it) },
                 onToggleFavorite = { vm.toggleFavorite(it, launcher::run) },
+                onCropSave = { item, i, fractions -> vm.crop(item, i, fractions, launcher::run) },
                 immersive = immersive,
                 tilt = tilt,
                 edgeTap = navMode == NavMode.EDGE_TAP,
                 threshold = threshold,
                 showRibbon = showRibbon,
-                modifier = modifier,
+                modifier = Modifier.fillMaxSize(),
             )
         }
-        list.isEmpty() -> Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        list.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.no_favorites), textAlign = TextAlign.Center)
         }
-        else -> ZoomableGrid(columns = columns, onColumnsChange = vm::setColumns, modifier = modifier) {
+        else -> ZoomableGrid(columns = columns, onColumnsChange = vm::setColumns, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(list, key = { _, item -> item.id }) { i, item ->
                 MediaThumbnail(item, Modifier.clickable { opened = i })
             }
+        }
+    }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)) {
+            key(it) { app.tossit.random.SwipeableSnackbar(it) }
         }
     }
 }
@@ -160,6 +243,7 @@ fun FullscreenViewer(
     start: Int,
     onShare: (MediaItem) -> Unit,
     onToggleFavorite: (MediaItem) -> Unit,
+    onCropSave: suspend (item: MediaItem, index: Int, fractions: FloatArray) -> Boolean,
     immersive: Boolean,
     tilt: Boolean,
     edgeTap: Boolean,
@@ -175,7 +259,13 @@ fun FullscreenViewer(
     var showControls by remember { mutableStateOf(false) }
     val item = items[index.coerceAtMost(items.lastIndex)]
     if (cropping) {
-        CropScreen(item, onDone = { cropping = false }, modifier = modifier)
+        val at = index.coerceAtMost(items.lastIndex)
+        CropScreen(
+            item,
+            onClose = { cropping = false },
+            onSave = { fractions -> onCropSave(item, at, fractions) },
+            modifier = modifier,
+        )
         return
     }
     val controlsVisible = !immersive || showControls

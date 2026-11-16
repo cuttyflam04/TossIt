@@ -26,29 +26,3 @@ fun mapCropRect(
         (maxOf(y1, y2) * rawHeight).roundToInt(),
     )
 }
-
-/**
- * Plus grand rect de proportions [ratio] (largeur/hauteur affichées) tenant dans [rect], même centre.
- * [imageAspect] = largeur/hauteur de l'image affichée ; ratio null = libre, rect inchangé.
- */
-fun lockAspect(rect: FloatArray, ratio: Float?, imageAspect: Float): FloatArray {
-    if (ratio == null) return rect
-    var w = rect[2] - rect[0]
-    var h = rect[3] - rect[1]
-    if (w * imageAspect / h > ratio) w = h * ratio / imageAspect else h = w * imageAspect / ratio
-    val cx = (rect[0] + rect[2]) / 2
-    val cy = (rect[1] + rect[3]) / 2
-    return floatArrayOf(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-}
-
-/** Repli quand le dossier de l'original n'accepte pas de nouvelle image. */
-const val CROP_FALLBACK_PATH = "Pictures/TossIt/"
-
-/**
- * Dossier où enregistrer la copie rognée : celui de l'original si Android y accepte une nouvelle image
- * (seuls DCIM/ et Pictures/ le sont : « allowed directories are [DCIM, Pictures] »), sinon [CROP_FALLBACK_PATH].
- */
-fun cropTargetPath(originalPath: String): String {
-    val root = originalPath.substringBefore('/')
-    return if (root.equals("DCIM", ignoreCase = true) || root.equals("Pictures", ignoreCase = true)) originalPath else CROP_FALLBACK_PATH
-}

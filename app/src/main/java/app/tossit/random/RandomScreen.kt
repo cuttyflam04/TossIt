@@ -83,6 +83,7 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
             val text = when (undo) {
                 is Undo.Trash -> context.getString(R.string.trashed)
                 is Undo.Move -> context.getString(R.string.moved_to, undo.toName)
+                is Undo.Crop -> context.getString(R.string.cropped)
             }
             snackbar.showSnackbar(text, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
         }
@@ -95,8 +96,17 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
     }
 
     var cropping by remember { mutableStateOf<MediaItem?>(null) }
-    cropping?.let {
-        CropScreen(it, onDone = { cropping = null }, modifier = modifier)
+    cropping?.let { item ->
+        Box(modifier) {
+            CropScreen(
+                item,
+                onClose = { cropping = null },
+                onSave = { fractions -> vm.crop(item, fractions, launcher::run) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Messages d'échec pendant le rognage, au-dessus de la barre de l'éditeur.
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)) { key(it) { SwipeableSnackbar(it) } }
+        }
         return
     }
 
@@ -132,7 +142,7 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
 
 /** Un message qu'on écarte d'un glissement, vers la gauche ou la droite (l'annulation n'est alors pas faite). */
 @Composable
-private fun SwipeableSnackbar(data: SnackbarData) {
+fun SwipeableSnackbar(data: SnackbarData) {
     val swipe = rememberSwipeToDismissBoxState()
     LaunchedEffect(swipe.currentValue) {
         if (swipe.currentValue != SwipeToDismissBoxValue.Settled) data.dismiss()

@@ -37,7 +37,8 @@ object TossItIcons {
     val All = stroke("all", "M8 3.5h10A2.5 2.5 0 0 1 20.5 6v10", "M6 7h10A2.5 2.5 0 0 1 18.5 9.5v9A2.5 2.5 0 0 1 16 21H6a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 6 7z")
     val SoundOn = stroke("sound_on", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11")
     val SoundOff = stroke("sound_off", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M16 9.5l5 5", "M21 9.5l-5 5")
-    val Lock = stroke("lock", "M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-6A1.5 1.5 0 0 1 6.5 11z", "M8 11V8a4 4 0 0 1 8 0v3")
+    val Reset = stroke("reset", "M4 12a8 8 0 1 0 2.4-5.7", "M4 4v4.5h4.5")
+    val Lock =stroke("lock", "M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-6A1.5 1.5 0 0 1 6.5 11z", "M8 11V8a4 4 0 0 1 8 0v3")
     val Warning =stroke("warning", "M12 4l9 16H3z", "M12 10v4", "M12 17v.5")
 }
 

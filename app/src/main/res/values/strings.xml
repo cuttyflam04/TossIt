@@ -132,11 +132,11 @@
     <string name="quit">Quit</string>
 
     <!-- Rognage -->
-    <string name="crop_free">Free</string>
     <string name="cancel">Cancel</string>
-    <string name="save_copy">Save a copy</string>
-    <string name="crop_saved">Copy saved</string>
-    <string name="crop_saved_in">Copy saved in %1$s (the original\'s folder doesn\'t accept new images)</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_save">Save</string>
+    <string name="cropped">Cropped</string>
+    <string name="crop_not_allowed">Android doesn\'t allow writing in this folder. Allow access to all files to crop here.</string>
     <string name="crop_failed">Couldn\'t crop</string>
 
     <!-- Paramètres -->

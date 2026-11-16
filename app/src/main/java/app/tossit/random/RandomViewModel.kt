@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import app.tossit.crop.CropResult
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +45,9 @@ sealed interface Undo {
     ) : Undo {
         val toName get() = to.trimEnd('/').substringAfterLast('/')
     }
+
+    /** [item] = l'original, à la corbeille ; [crop] = la version rognée qui a pris sa place. */
+    data class Crop(override val item: MediaItem, override val index: Int, val crop: MediaItem) : Undo
 }
 
 data class RandomUiState(
@@ -198,6 +202,13 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 repo.moveFile(undo.to, undo.item.name, undo.from)
             }
+            is Undo.Crop -> if (repo.undoCrop(undo.item, undo.crop, run)) {
+                deck.remove(undo.crop.id)
+                itemsById = itemsById - undo.crop.id + (undo.item.id to undo.item)
+                undo.item.id
+            } else {
+                null
+            }
         }
         if (restoredId != null) {
             // La synchro a pu remettre le média dans le paquet entre-temps : on l'en retire avant de le replacer.
@@ -207,6 +218,27 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
             showCurrent()
         } else {
             _state.update { it.copy(message = R.string.restore_failed) }
+        }
+    }
+
+    /**
+     * Rogne [item] : la version rognée prend sa place dans le paquet (même rang) et s'affiche aussitôt.
+     * Sous le verrou du paquet : la synchro MediaStore (corbeille + nouvelle image) attend la fin.
+     * true si la photo a été remplacée ; sinon un message dit pourquoi.
+     */
+    suspend fun crop(item: MediaItem, fractions: FloatArray, run: RequestRunner): Boolean = mutex.withLock {
+        when (val result = repo.cropItem(item, fractions, run)) {
+            is CropResult.Done -> {
+                val crop = result.crop
+                val index = deck.remove(item.id).takeIf { it >= 0 } ?: deck.position // absent : à la place du courant
+                deck.reinsert(crop.id, index)
+                itemsById = itemsById - item.id + (crop.id to crop)
+                _state.update { it.copy(undo = Undo.Crop(item, index, crop)) }
+                showCurrent()
+                true
+            }
+            CropResult.NotAllowed -> false.also { _state.update { it.copy(message = R.string.crop_not_allowed) } }
+            CropResult.Failed -> false.also { _state.update { it.copy(message = R.string.crop_failed) } }
         }
     }
 

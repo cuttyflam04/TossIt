@@ -129,11 +129,11 @@
     <string name="quit">Quitter</string>
 
     <!-- Rognage -->
-    <string name="crop_free">Libre</string>
     <string name="cancel">Annuler</string>
-    <string name="save_copy">Enregistrer une copie</string>
-    <string name="crop_saved">Copie enregistrée</string>
-    <string name="crop_saved_in">Copie enregistrée dans %1$s (le dossier de l\'original n\'accepte pas de nouvelles images)</string>
+    <string name="crop_reset">Réinitialiser</string>
+    <string name="crop_save">Enregistrer</string>
+    <string name="cropped">Rognée</string>
+    <string name="crop_not_allowed">Android n\'autorise pas l\'écriture dans ce dossier. Donne l\'accès à tous les fichiers pour rogner ici.</string>
     <string name="crop_failed">Rognage impossible</string>
 
     <!-- Paramètres -->

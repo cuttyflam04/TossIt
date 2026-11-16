@@ -49,7 +49,6 @@ class SettingsStore(context: Context) {
         val tiltSwipe = booleanPreferencesKey("tilt_swipe")
         val showFolderRibbon = booleanPreferencesKey("show_folder_ribbon")
         val allFilesAsked = booleanPreferencesKey("all_files_asked")
-        val cropFallbackExplained = booleanPreferencesKey("crop_fallback_explained")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
         val startTab = stringPreferencesKey("start_tab")
@@ -93,10 +92,6 @@ class SettingsStore(context: Context) {
     /** La proposition « accès à tous les fichiers » n'est faite qu'une fois. */
     val allFilesAsked: Flow<Boolean> = store.data.map { it[Keys.allFilesAsked] ?: false }
     suspend fun setAllFilesAsked() = set(Keys.allFilesAsked, true)
-
-    /** Le long message du rognage hors DCIM/Pictures n'est montré qu'une fois. */
-    val cropFallbackExplained: Flow<Boolean> = store.data.map { it[Keys.cropFallbackExplained] ?: false }
-    suspend fun setCropFallbackExplained() = set(Keys.cropFallbackExplained, true)
 
     /** Colonnes d'une grille ([key] = "random", "favorites" ou "folders"), 4 par défaut. */
     fun gridColumns(key: String): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: 4 }

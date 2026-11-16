@@ -123,7 +123,6 @@ private val LOCK_DISTANCE = 80.dp
  * [onTap] reçoit d'abord le toucher (position x en fraction de la largeur) ; s'il renvoie false, le son s'inverse :
  * par [onToggleSound] si l'appelant pilote [soundOn], sinon localement.
  */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) // videoDecoderCounters (mesure du ×2)
 @Composable
 fun MediaView(
     item: MediaItem,
@@ -249,7 +248,6 @@ fun MediaView(
                         )
                         var seekTarget = 0L // les sauts rapprochés partent de la dernière cible, pas de la position
                         var seekAt = 0L //    pas encore atteinte par le lecteur
-                        var droppedAtStart = 0
                         fun vibrate(kind: Int) {
                             if (latestPrefs.vibrations) view.performHapticFeedback(kind)
                         }
@@ -272,10 +270,6 @@ fun MediaView(
                                     playTick++
                                 }
                                 GestureEffect.FastStart -> {
-                                    player.videoDecoderCounters?.let {
-                                        it.ensureUpdated()
-                                        droppedAtStart = it.droppedBufferCount
-                                    }
                                     fast = true
                                     lockProgress = 0f
                                     vibrate(HapticFeedbackConstants.LONG_PRESS)
@@ -285,14 +279,7 @@ fun MediaView(
                                     locked = true
                                     vibrate(HapticFeedbackConstants.CONFIRM)
                                 }
-                                GestureEffect.FastEnd -> {
-                                    fast = false
-                                    // Régularité du ×2 : images sautées pendant l'appui (lu dans logcat, tag TossItSpeed).
-                                    player.videoDecoderCounters?.let {
-                                        it.ensureUpdated()
-                                        android.util.Log.d("TossItSpeed", "images sautées pendant l'appui : ${it.droppedBufferCount - droppedAtStart}")
-                                    }
-                                }
+                                GestureEffect.FastEnd -> fast = false
                             }
                         }
                         awaitPointerEventScope {
