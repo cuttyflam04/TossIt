@@ -221,11 +221,11 @@ fun FullscreenViewer(
                     item = item,
                     soundOn = sound,
                     modifier = Modifier.fillMaxSize(),
-                    onDoubleTap = toggle,
-                    onTap = { x -> tapAt(x) || immersive.also { if (it) showControls = !showControls } },
+                    onTap ={ x -> tapAt(x) || immersive.also { if (it) showControls = !showControls } },
                     onToggleSound = { sound = !sound },
                     onZoomChange = { zoomed = it },
                     showControls = controlsVisible,
+                    minimalBar = immersive,
                     onSoundOn = { sound = true },
                     loop = !uiPrefs.endNext,
                     onEnded = { if (uiPrefs.endNext && index < items.lastIndex) index++ }, // réglage « à la fin : la suivante »

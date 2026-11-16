@@ -53,6 +53,7 @@
     <string name="pinned">Pinned</string>
     <string name="pin_hint">Long-press a folder to pin it at the top.</string>
     <string name="pause">Pause</string>
+    <string name="speed_unlock">Unlock speed</string>
     <string name="play">Play</string>
     <string name="all_files_title">Tidy into your other folders too?</string>
     <string name="all_files_text">At first, Android only lets TossIt tidy into photo folders (Camera, Pictures…). To also tidy into Downloads, WhatsApp or any other folder, turn on “All files access”. You can change your mind in Settings.</string>

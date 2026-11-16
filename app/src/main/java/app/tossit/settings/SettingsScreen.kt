@@ -79,7 +79,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val immersive = store.immersive.state(true)
     val showRibbon = store.showFolderRibbon.state(true)
     val videoSoundOn = store.videoSoundOn.state(false)
-    val seekSeconds = store.videoSeekSeconds.state(10)
+    val seekSeconds = store.videoSeekSeconds.state(5)
     val speed = store.videoSpeed.state(2f)
     val endNext = store.videoEndNext.state(false)
     val favoritesOrder = store.favoritesOrder.state(FavoritesOrder.RECENT)

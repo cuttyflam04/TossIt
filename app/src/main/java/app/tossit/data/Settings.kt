@@ -112,7 +112,7 @@ class SettingsStore(context: Context) {
     suspend fun setVibrations(value: Boolean) = set(Keys.vibrations, value)
 
     /** Vidéos : saut du double toucher (s), vitesse de l'appui long, et fin de vidéo (rejouer ou passer à la suivante). */
-    val videoSeekSeconds: Flow<Int> = store.data.map { it[Keys.videoSeekSeconds] ?: 10 }
+    val videoSeekSeconds: Flow<Int> = store.data.map { it[Keys.videoSeekSeconds] ?: 5 }
     suspend fun setVideoSeekSeconds(value: Int) = set(Keys.videoSeekSeconds, value)
     val videoSpeed: Flow<Float> = store.data.map { it[Keys.videoSpeed] ?: 2f }
     suspend fun setVideoSpeed(value: Float) = set(Keys.videoSpeed, value)

@@ -50,6 +50,7 @@
     <string name="pinned">Épinglé</string>
     <string name="pin_hint">Appui long sur un dossier pour l\'épingler en tête.</string>
     <string name="pause">Pause</string>
+    <string name="speed_unlock">Déverrouiller la vitesse</string>
     <string name="play">Lecture</string>
     <string name="all_files_title">Ranger aussi dans tes autres dossiers ?</string>
     <string name="all_files_text">Au départ, Android ne laisse TossIt ranger que dans les dossiers photo (Appareil photo, Images…). Pour ranger aussi dans Téléchargements, WhatsApp ou n\'importe quel autre dossier, active « Accès à tous les fichiers ». Tu pourras changer d\'avis dans les Paramètres.</string>

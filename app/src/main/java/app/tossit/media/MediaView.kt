@@ -3,7 +3,17 @@ package app.tossit.media
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.gestures.calculatePan
@@ -94,7 +104,7 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
 
 /** Réglages de lecture et de ressenti, fournis par MainActivity à tous les écrans. */
 data class UiPrefs(
-    val seekSeconds: Int = 10, // double toucher à gauche / à droite d'une vidéo
+    val seekSeconds: Int = 5, // double toucher à gauche / à droite d'une vidéo
     val speed: Float = 2f, // appui long sur une vidéo
     val endNext: Boolean = false, // fin de vidéo : passer à la suivante (sinon rejouer)
     val vibrations: Boolean = true, // petite vibration quand un geste trie un média
@@ -102,24 +112,23 @@ data class UiPrefs(
 
 val LocalUiPrefs = staticCompositionLocalOf { UiPrefs() }
 
-/** Distance (vers le haut) qui verrouille la vitesse rapide pendant un appui long. */
-private val LOCK_DISTANCE = 72.dp
+/** Distance glissée (n'importe quel sens) qui remplit le cercle du verrou pendant un appui long. */
+private val LOCK_DISTANCE = 80.dp
 
 /**
  * Image (Coil) ou vidéo (ExoPlayer). Un seul lecteur par MediaView, réutilisé d'un média à l'autre.
- * Vidéo : double toucher à gauche / à droite = recul / avance de [UiPrefs.seekSeconds], au centre = [onDoubleTap] ;
- * appui long = vitesse [UiPrefs.speed] tant qu'on tient ; en tenant, glisser vers le haut la verrouille.
- * Sur une vidéo, un toucher inverse le son et [onDoubleTap] reçoit le double-tap (le lecteur capte les touchers).
- * Sans [loop], [onEnded] est appelé en fin de vidéo (ou si elle est illisible).
+ * Vidéo (gestes dans [VideoGestures]) : double toucher à gauche / à droite = recul / avance de [UiPrefs.seekSeconds]
+ * (tenu : ±1 s en continu), au centre = pause/lecture ; appui long = vitesse [UiPrefs.speed], glisser remplit le
+ * cercle du verrou. Sans [loop], [onEnded] est appelé en fin de vidéo (ou si elle est illisible).
  * [onTap] reçoit d'abord le toucher (position x en fraction de la largeur) ; s'il renvoie false, le son s'inverse :
  * par [onToggleSound] si l'appelant pilote [soundOn], sinon localement.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) // videoDecoderCounters (mesure du ×2)
 @Composable
 fun MediaView(
     item: MediaItem,
     soundOn: Boolean,
     modifier: Modifier = Modifier,
-    onDoubleTap: () -> Unit = {},
     onTap: (xFraction: Float) -> Boolean = { false },
     onToggleSound: (() -> Unit)? = null,
     loop: Boolean = true,
@@ -127,6 +136,7 @@ fun MediaView(
     onEnded: () -> Unit = {},
     onZoomChange: (zoomed: Boolean) -> Unit = {},
     showControls: Boolean = false, // barre de lecture des vidéos
+    minimalBar: Boolean = false, // mode immersif : trait fin tout en bas (si pas de [showControls])
     onSoundOn: (() -> Unit)? = null, // bouton volume + : le son passe à « activé »
 ) {
     val context = LocalContext.current
@@ -134,7 +144,6 @@ fun MediaView(
     var failed by remember { mutableStateOf(false) }
     var firstFrame by remember { mutableStateOf(false) }
     var sound by remember(item.id, soundOn) { mutableStateOf(soundOn) }
-    val latestOnDoubleTap by rememberUpdatedState(onDoubleTap)
     val latestOnEnded by rememberUpdatedState(onEnded)
     val latestOnTap by rememberUpdatedState(onTap)
     val latestOnToggleSound by rememberUpdatedState(onToggleSound)
@@ -144,8 +153,12 @@ fun MediaView(
     val latestPrefs by rememberUpdatedState(prefs)
     var fast by remember(item.id) { mutableStateOf(false) } // appui long en cours
     var locked by remember(item.id) { mutableStateOf(false) } // vitesse rapide verrouillée
+    var lockProgress by remember(item.id) { mutableFloatStateOf(0f) } // cercle du verrou, 0..1
     var seekDir by remember { mutableIntStateOf(0) } // -1 / +1 : retour visuel du double toucher
+    var seekTotal by remember { mutableIntStateOf(0) } // cumul affiché (« +15 s »)
     var seekTick by remember { mutableIntStateOf(0) }
+    var playTick by remember { mutableIntStateOf(0) } // pause/lecture au double toucher central
+    val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(fast, locked, prefs.speed) { player.setPlaybackSpeed(if (fast || locked) prefs.speed else 1f) }
 
     // Bouton volume + du téléphone (voir MainActivity.dispatchKeyEvent) : active le son de la vidéo.
@@ -220,47 +233,114 @@ fun MediaView(
                 },
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = {
-                                if (!latestOnTap(it.x / size.width)) latestOnToggleSound?.invoke() ?: run { sound = !sound }
-                            },
-                            onDoubleTap = {
-                                val x = it.x / size.width
-                                val dir = if (x < 1f / 3) -1 else if (x > 2f / 3) 1 else 0
-                                if (dir == 0) {
-                                    latestOnDoubleTap()
-                                } else {
-                                    val target = player.currentPosition + dir * latestPrefs.seekSeconds * 1000L
-                                    player.seekTo(target.coerceIn(0L, player.duration.coerceAtLeast(0L)))
-                                    seekDir = dir
+                    // Une seule boucle pour tous les gestes (ils ne se volent plus le doigt). Plus intérieure que le
+                    // swipe de tri du parent : elle voit chaque événement avant lui et ne le prend que si le geste est
+                    // à elle (appui long, saut tenu). Pendant l'attente de l'appui long, elle ne prend rien.
+                    // Clé item.id : fast, locked, sound… sont recréés par média ; la boucle doit écrire dans les
+                    // nouveaux (avec Unit, elle gardait ceux du premier média : l'appui long ne marchait plus ensuite).
+                    .pointerInput(item.id) {
+                        val gestures = VideoGestures(
+                            width = size.width.toFloat(),
+                            seekSeconds = latestPrefs.seekSeconds,
+                            longPressMs = viewConfiguration.longPressTimeoutMillis,
+                            doubleTapMs = viewConfiguration.doubleTapTimeoutMillis,
+                            tolerancePx = viewConfiguration.touchSlop * 3,
+                            lockDistancePx = LOCK_DISTANCE.toPx(),
+                        )
+                        var seekTarget = 0L // les sauts rapprochés partent de la dernière cible, pas de la position
+                        var seekAt = 0L //    pas encore atteinte par le lecteur
+                        var droppedAtStart = 0
+                        fun vibrate(kind: Int) {
+                            if (latestPrefs.vibrations) view.performHapticFeedback(kind)
+                        }
+                        fun handle(effects: List<GestureEffect>) = effects.forEach { e ->
+                            when (e) {
+                                is GestureEffect.Tap ->
+                                    if (!latestOnTap(e.x)) latestOnToggleSound?.invoke() ?: run { sound = !sound }
+                                is GestureEffect.Seek -> {
+                                    val now = SystemClock.uptimeMillis()
+                                    val base = if (now - seekAt < 1000) seekTarget else player.currentPosition
+                                    seekTarget = (base + e.dir * e.ms).coerceIn(0L, player.duration.coerceAtLeast(0L))
+                                    seekAt = now
+                                    player.seekTo(seekTarget)
+                                    seekDir = e.dir
+                                    seekTotal = e.totalSeconds
                                     seekTick++
                                 }
-                            },
-                        )
-                    }
-                    // Après le précédent dans la chaîne : reçoit les événements d'abord, et les consomme pendant un
-                    // appui long (ni toucher, ni swipe de tri ne partent alors).
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-                            press.consume()
-                            fast = true
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!locked && down.position.y - change.position.y > LOCK_DISTANCE.toPx()) locked = true
-                                event.changes.forEach { it.consume() }
-                                if (!change.pressed) break
+                                GestureEffect.TogglePlay -> {
+                                    player.playWhenReady = !player.playWhenReady
+                                    playTick++
+                                }
+                                GestureEffect.FastStart -> {
+                                    player.videoDecoderCounters?.let {
+                                        it.ensureUpdated()
+                                        droppedAtStart = it.droppedBufferCount
+                                    }
+                                    fast = true
+                                    lockProgress = 0f
+                                    vibrate(HapticFeedbackConstants.LONG_PRESS)
+                                }
+                                is GestureEffect.LockProgress -> lockProgress = e.fraction
+                                GestureEffect.Locked -> {
+                                    locked = true
+                                    vibrate(HapticFeedbackConstants.CONFIRM)
+                                }
+                                GestureEffect.FastEnd -> {
+                                    fast = false
+                                    // Régularité du ×2 : images sautées pendant l'appui (lu dans logcat, tag TossItSpeed).
+                                    player.videoDecoderCounters?.let {
+                                        it.ensureUpdated()
+                                        android.util.Log.d("TossItSpeed", "images sautées pendant l'appui : ${it.droppedBufferCount - droppedAtStart}")
+                                    }
+                                }
                             }
-                            fast = false
+                        }
+                        awaitPointerEventScope {
+                            var pointer: PointerId? = null
+                            while (true) {
+                                gestures.width = size.width.toFloat()
+                                gestures.seekSeconds = latestPrefs.seekSeconds
+                                val deadline = gestures.deadline
+                                val event = if (deadline == null) {
+                                    awaitPointerEvent()
+                                } else {
+                                    withTimeoutOrNull((deadline - SystemClock.uptimeMillis()).coerceAtLeast(0L)) { awaitPointerEvent() }
+                                }
+                                if (event == null) {
+                                    handle(gestures.timeout(deadline!!))
+                                    continue
+                                }
+                                // Délais échus avant cet événement (il peut arriver un peu après) : d'abord eux.
+                                val time = event.changes.firstOrNull()?.uptimeMillis ?: SystemClock.uptimeMillis()
+                                while (gestures.deadline?.let { it <= time } == true) handle(gestures.timeout(gestures.deadline!!))
+                                for (change in event.changes) {
+                                    val t = change.uptimeMillis
+                                    when {
+                                        pointer == null && change.changedToDownIgnoreConsumed() -> {
+                                            pointer = change.id
+                                            handle(gestures.down(t, change.position.x, change.position.y))
+                                            change.consume() // le parent ne le prend pas pour un toucher (son swipe, si)
+                                        }
+                                        change.id == pointer && change.changedToUpIgnoreConsumed() -> {
+                                            pointer = null
+                                            if (!gestures.swiping) change.consume()
+                                            handle(gestures.up(t))
+                                        }
+                                        change.id == pointer && change.pressed -> {
+                                            handle(gestures.move(t, change.position.x, change.position.y))
+                                            if (gestures.claimed) change.consume()
+                                        }
+                                        gestures.claimed -> change.consume()
+                                    }
+                                }
+                            }
                         }
                     },
             )
-            SeekFlash(seekDir, seekTick, latestPrefs.seekSeconds)
+            SeekFlash(seekDir, seekTick, seekTotal)
+            PlayFlash(playTick, player)
             if (fast || locked) {
-                SpeedPill(prefs.speed, locked, onUnlock = { locked = false }, Modifier.align(Alignment.TopCenter).padding(top = 72.dp))
+                SpeedPill(prefs.speed, lockProgress, locked, onUnlock = { locked = false }, Modifier.align(Alignment.TopCenter).padding(top = 72.dp))
             }
         }
         // Image de la vidéo tant que la lecture n'a pas affiché sa première image, ou si elle a échoué.
@@ -273,6 +353,7 @@ fun MediaView(
             )
         }
         if (showControls && !failed) VideoSeekBar(player, Modifier.align(Alignment.BottomCenter))
+        else if (minimalBar && !failed) MinimalSeekBar(player, Modifier.align(Alignment.BottomCenter))
         if (failed) {
             Icon(
                 TossItIcons.Warning,
@@ -284,14 +365,14 @@ fun MediaView(
     }
 }
 
-/** « −10 s » / « +10 s » qui apparaît du côté touché, puis s'efface. */
+/** « −5 s » / « +15 s » (cumul) qui apparaît du côté touché, puis s'efface. */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.SeekFlash(dir: Int, tick: Int, seconds: Int) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(tick) {
         if (tick == 0) return@LaunchedEffect
         visible = true
-        delay(650)
+        delay(800)
         visible = false
     }
     androidx.compose.animation.AnimatedVisibility(
@@ -309,19 +390,74 @@ private fun androidx.compose.foundation.layout.BoxScope.SeekFlash(dir: Int, tick
     }
 }
 
-/** Pastille de vitesse : « ×2 » pendant l'appui long, « ×2 🔒 » verrouillée (la toucher déverrouille). */
+/** Icône pause / lecture au centre après un double toucher central, puis s'efface. */
 @Composable
-private fun SpeedPill(speed: Float, locked: Boolean, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
-    val label = "×" + (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')) + if (locked) " 🔒" else ""
-    Text(
-        label,
-        color = MaterialTheme.colorScheme.onPrimary,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .then(if (locked) Modifier.clickable(onClick = onUnlock) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+private fun androidx.compose.foundation.layout.BoxScope.PlayFlash(tick: Int, player: ExoPlayer) {
+    var visible by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(true) }
+    LaunchedEffect(tick) {
+        if (tick == 0) return@LaunchedEffect
+        playing = player.playWhenReady
+        visible = true
+        delay(650)
+        visible = false
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = Modifier.align(Alignment.Center),
+    ) {
+        Icon(
+            if (playing) TossItIcons.Play else TossItIcons.Pause,
+            contentDescription = stringResource(if (playing) R.string.play else R.string.pause),
+            tint = Color.White,
+            modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(18.dp).size(28.dp),
+        )
+    }
+}
+
+/**
+ * Pastille de vitesse : « ×2 » et le cercle du verrou, qui se remplit quand on glisse en tenant (il respire tant
+ * qu'il est vide, pour inviter à glisser). Plein : cadenas ; toucher la pastille déverrouille.
+ */
+@Composable
+private fun SpeedPill(speed: Float, progress: Float, locked: Boolean, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    val label = "×" + (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ','))
+    val breathing = androidx.compose.animation.core.rememberInfiniteTransition(label = "lock_hint")
+    val hint by breathing.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.6f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(700),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "lock_hint_alpha",
     )
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (locked) 1f else progress, label = "lock_ring")
+    Row(
+        modifier
+            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+            .then(if (locked) Modifier.clickable(onClick = onUnlock) else Modifier)
+            .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(2.dp)) {
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(Color.White.copy(alpha = if (locked || progress > 0f) 0.25f else hint), style = stroke)
+                if (shown > 0f) drawArc(Color.White, -90f, 360f * shown, useCenter = false, style = stroke)
+            }
+            Icon(
+                TossItIcons.Lock,
+                contentDescription = if (locked) stringResource(R.string.speed_unlock) else null,
+                tint = Color.White.copy(alpha = if (locked) 1f else 0.35f + 0.65f * shown),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Spacer(Modifier.size(8.dp))
+        Text(label, color = Color.White, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 private val MEDIA_AUDIO = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
@@ -443,7 +579,71 @@ private fun VideoSeekBar(player: ExoPlayer, modifier: Modifier = Modifier) {
     }
 }
 
-private fun formatTime(ms: Long) = "%d:%02d".format(ms / 60_000, ms / 1000 % 60)
+/**
+ * Mode immersif : trait de 2 dp tout en bas, toujours visible. Le toucher ou le glisser l'épaissit, affiche le temps
+ * et cherche (au lâcher). Sa zone tactile s'arrête au-dessus de la zone des gestes système (sinon « accueil » la prend)
+ * et garde ses glissements pour elle (pas de tri).
+ */
+@Composable
+private fun MinimalSeekBar(player: ExoPlayer, modifier: Modifier = Modifier) {
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(player) {
+        while (true) {
+            if (dragging == null) {
+                position = player.currentPosition
+                duration = player.duration.coerceAtLeast(0L)
+            }
+            delay(100)
+        }
+    }
+    val fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f
+    val active = dragging != null
+    val thickness by androidx.compose.animation.core.animateDpAsState(if (active) 6.dp else 2.dp, label = "bar_thickness")
+    val gestureInset = WindowInsets.systemGestures.only(WindowInsetsSides.Bottom)
+    androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+        if (active) {
+            Text(
+                formatTime((fraction * duration).toLong()) + " / " + formatTime(duration),
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .padding(start = 12.dp, bottom = 8.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        dragging = (down.position.x / size.width).coerceIn(0f, 1f)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            event.changes.forEach { it.consume() }
+                            if (!change.pressed) break
+                            dragging = (change.position.x / size.width).coerceIn(0f, 1f)
+                        }
+                        dragging?.let { player.seekTo((it * player.duration.coerceAtLeast(0L)).toLong()) }
+                        dragging = null
+                    }
+                },
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(thickness).background(Color.White.copy(alpha = 0.25f)))
+            Box(Modifier.fillMaxWidth(fraction).height(thickness).background(Color.White.copy(alpha = 0.9f)))
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.windowInsetsBottomHeight(gestureInset))
+    }
+}
+
+private fun formatTime(ms: Long) ="%d:%02d".format(ms / 60_000, ms / 1000 % 60)
 
 /** Repère du dossier d'origine, en haut du média. */
 @Composable
