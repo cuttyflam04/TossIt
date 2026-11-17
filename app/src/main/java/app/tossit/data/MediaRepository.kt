@@ -74,6 +74,9 @@ class MediaRepository(context: Context) {
     /** Toutes les photos du téléphone (widget « au hasard »). */
     suspend fun photos(): List<MediaItem> = query(typesSql(images = true, videos = false), emptyArray())
 
+    /** Tout le téléphone (galerie), du plus récent au plus ancien. */
+    suspend fun allMedia(): List<MediaItem> = query(typesSql(true, true), emptyArray()).sortedByDescending { it.dateTaken }
+
     suspend fun favorites(): List<MediaItem> = query(typesSql(true, true), emptyArray(), favoritesOnly = true)
 
     fun trashRequest(items: List<MediaItem>, trashed: Boolean): PendingIntent =

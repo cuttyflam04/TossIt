@@ -47,6 +47,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.tossit.R
 
 enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
+    GALLERY(R.string.tab_gallery, TossItIcons.Photo),
     RANDOM(R.string.tab_random, TossItIcons.Shuffle),
     FAVORITES(R.string.tab_favorites, TossItIcons.Heart),
     SLIDESHOW(R.string.tab_slideshow, TossItIcons.Play),

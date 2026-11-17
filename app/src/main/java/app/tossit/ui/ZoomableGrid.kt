@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,12 +31,18 @@ fun ZoomableGrid(
     columns: Int,
     onColumnsChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    minColumns: Int = MIN_COLUMNS,
+    maxColumns: Int = MAX_COLUMNS,
     content: LazyGridScope.() -> Unit,
 ) {
     val latestColumns by rememberUpdatedState(columns)
     val latestOnChange by rememberUpdatedState(onColumnsChange)
+    val latestMin by rememberUpdatedState(minColumns)
+    val latestMax by rememberUpdatedState(maxColumns)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
+        state = state,
         contentPadding = PaddingValues(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -56,7 +64,7 @@ fun ZoomableGrid(
                             }
                             if (step != 0) {
                                 zoom = 1f
-                                val next = (latestColumns + step).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+                                val next = (latestColumns + step).coerceIn(latestMin, latestMax)
                                 if (next != latestColumns) latestOnChange(next)
                             }
                             event.changes.forEach { it.consume() }

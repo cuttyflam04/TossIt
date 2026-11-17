@@ -4,6 +4,10 @@
     <string name="app_name" translatable="false">TossIt</string>
 
     <!-- Structure -->
+    <string name="tab_gallery">Gallery</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="no_media">No photos or videos on this phone yet.</string>
     <string name="tab_random">Random</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_slideshow">Slideshow</string>

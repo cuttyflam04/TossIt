@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(onBack = { settingsOpen = false })
                         } else {
                             when (tab) {
+                                Tab.GALLERY -> app.tossit.gallery.GalleryScreen(launcher)
                                 Tab.RANDOM -> RandomScreen(launcher)
                                 Tab.FAVORITES -> FavoritesScreen(launcher)
                                 Tab.SLIDESHOW -> SlideshowScreen(onLaunch = { slideshow = it })

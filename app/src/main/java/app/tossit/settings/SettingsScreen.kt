@@ -156,6 +156,7 @@ fun SettingsScreen(
             ChoiceRow(
                 R.string.setting_start_tab,
                 listOf(
+                    stringResource(R.string.tab_gallery) to StartTab.GALLERY,
                     stringResource(R.string.tab_random) to StartTab.RANDOM,
                     stringResource(R.string.tab_favorites) to StartTab.FAVORITES,
                     stringResource(R.string.tab_slideshow) to StartTab.SLIDESHOW,

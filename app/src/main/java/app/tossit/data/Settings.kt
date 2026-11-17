@@ -29,7 +29,7 @@ enum class NavMode { SWIPE, EDGE_TAP }
 enum class FavoritesOrder { RECENT, OLDEST, RANDOM }
 
 /** Onglet ouvert au lancement de l'app (noms identiques à ceux de l'énumération Tab). */
-enum class StartTab { RANDOM, FAVORITES, SLIDESHOW }
+enum class StartTab { GALLERY, RANDOM, FAVORITES, SLIDESHOW }
 
 class SettingsStore(context: Context) {
     private val store = context.applicationContext.dataStore

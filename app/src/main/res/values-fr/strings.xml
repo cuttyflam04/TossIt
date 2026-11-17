@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Structure -->
+    <string name="tab_gallery">Galerie</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="yesterday">Hier</string>
+    <string name="no_media">Aucune photo ni vidéo sur ce téléphone.</string>
     <string name="tab_random">Random</string>
     <string name="tab_favorites">Favoris</string>
     <string name="tab_slideshow">Slideshow</string>
