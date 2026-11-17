@@ -108,6 +108,29 @@ class MediaRepository(context: Context) {
     }
 
     /**
+     * Déplace une sélection : une seule autorisation (par paquet de [CHUNK]) pour ce que MediaStore peut déplacer,
+     * au lieu d'une fenêtre par média ; le reste par fichiers (accès à tous les fichiers).
+     * Rend chaque média déplacé (tel qu'avant) et s'il l'a été par fichier (id changé).
+     */
+    suspend fun moveMany(items: List<MediaItem>, relativePath: String, run: RequestRunner): List<Pair<MediaItem, Boolean>> {
+        val viaStore = items.filter { folderAccepts(relativePath, it.isVideo) }
+        val viaFile = items.filterNot { folderAccepts(relativePath, it.isVideo) }
+        val moved = mutableListOf<Pair<MediaItem, Boolean>>()
+        for (chunk in viaStore.chunked(CHUNK)) {
+            if (!request { run(writeRequest(chunk)) }) continue
+            withContext(Dispatchers.IO) {
+                val values = ContentValues().apply { put(FileColumns.RELATIVE_PATH, relativePath) }
+                chunk.forEach { item ->
+                    val ok = try { resolver.update(item.uri, values, null) > 0 } catch (e: RuntimeException) { false }
+                    if (ok) moved += item to false
+                }
+            }
+        }
+        if (hasAllFilesAccess()) viaFile.forEach { if (moveFile(it.relativePath, it.name, relativePath) != null) moved += it to true }
+        return moved
+    }
+
+    /**
      * Déplacement par le système de fichiers (accès à tous les fichiers) : renommage sur le même volume, jamais
      * d'écrasement (échec si le fichier existe déjà), puis MediaStore relit les deux chemins.
      * Retourne l'id MediaStore du média à son nouvel emplacement, ou null en cas d'échec.
@@ -203,12 +226,14 @@ class MediaRepository(context: Context) {
         }
     }
 
-    /** Une requête qui lève une exception (média disparu entre-temps…) compte comme un refus. */
+    /**
+     * Une requête qui lève une exception (média disparu entre-temps, liste trop grosse pour Android…) compte comme
+     * un refus.
+     */
     private suspend fun request(block: suspend () -> Boolean) = try {
         block()
-    } catch (e: IllegalArgumentException) {
-        false
-    } catch (e: SecurityException) {
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "requête MediaStore refusée", e)
         false
     }
 
@@ -402,9 +427,11 @@ class MediaRepository(context: Context) {
         }
     }
 
-    private companion object {
-        const val TAG = "TossIt"
-        val PROJECTION = arrayOf(
+    companion object {
+        /** Taille maximale d'une requête MediaStore groupée (la limite d'Android est d'environ 1 Mo par appel). */
+        const val CHUNK = 500
+        private const val TAG = "TossIt"
+        private val PROJECTION = arrayOf(
             FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DISPLAY_NAME, FileColumns.RELATIVE_PATH,
             FileColumns.DATE_TAKEN, FileColumns.DATE_MODIFIED, FileColumns.SIZE, FileColumns.WIDTH,
             FileColumns.HEIGHT, FileColumns.IS_FAVORITE, FileColumns.ORIENTATION, FileColumns.MIME_TYPE,
@@ -412,7 +439,7 @@ class MediaRepository(context: Context) {
         )
 
         /** Balises EXIF recopiées de l'original dans un rognage JPEG. */
-        val EXIF_TAGS = listOf(
+        private val EXIF_TAGS = listOf(
             ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
             ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL,
         )

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,14 +67,25 @@ fun GalleryViewer(
     val pinned by vm.pinned.collectAsStateWithLifecycle()
     val folderColumns by vm.folderColumns.collectAsStateWithLifecycle()
 
-    // Rang courant : après une corbeille, le suivant prend ce rang ; après Annuler, le média y revient.
-    var index by rememberSaveable { mutableIntStateOf(items.indexOfFirst { it.id == startId }.coerceAtLeast(0)) }
-    val item = items[index.coerceIn(0, items.lastIndex)]
+    // Le visionneur suit un média, pas un rang : une capture qui arrive en tête de liste ne le fait pas sauter.
+    // Si le média n'est plus là (corbeille, déplacé hors de l'album…), on montre celui qui a pris son rang.
+    var currentId by rememberSaveable { mutableLongStateOf(startId) }
+    var lastIndex by rememberSaveable { mutableIntStateOf(0) }
+    val found = items.indexOfFirst { it.id == currentId }
+    val index = if (found >= 0) found else lastIndex.coerceIn(0, items.lastIndex)
+    val item = items[index]
+    SideEffect {
+        lastIndex = index
+        currentId = item.id
+    }
+    fun goTo(i: Int) {
+        currentId = items[i].id
+    }
     var settled by remember { mutableIntStateOf(0) }
     var heart by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    var cropping by remember { mutableStateOf<Pair<MediaItem, Int>?>(null) }
+    var cropping by remember { mutableStateOf<MediaItem?>(null) }
     var showControls by remember { mutableStateOf(false) }
     var zoomed by remember(item.id) { mutableStateOf(false) }
     var sound by remember(item.id, soundDefault) { mutableStateOf(soundDefault) }
@@ -84,11 +97,12 @@ fun GalleryViewer(
     BackHandler { onClose(item.id) }
     LaunchedEffect(item.id) { prefetch(context, listOfNotNull(items.getOrNull(index + 1), items.getOrNull(index - 1))) }
 
-    cropping?.let { (target, at) ->
+    cropping?.let { target ->
         CropScreen(
             target,
             onClose = { cropping = null },
-            onSave = { fractions -> vm.crop(target, at, fractions, run) },
+            // Le visionneur suit la version rognée (elle remplace l'original).
+            onSave = { fractions -> vm.crop(target, fractions, run)?.also { currentId = it.id } != null },
             modifier = modifier,
         )
         return
@@ -137,8 +151,8 @@ fun GalleryViewer(
                 tilt = tilt,
                 onAction = { action ->
                     when (action) {
-                        SwipeAction.NEXT -> if (index < items.lastIndex) index++ else settled++
-                        SwipeAction.PREVIOUS -> if (index > 0) index-- else settled++
+                        SwipeAction.NEXT -> if (index < items.lastIndex) goTo(index + 1) else settled++
+                        SwipeAction.PREVIOUS -> if (index > 0) goTo(index - 1) else settled++
                         SwipeAction.TRASH -> scope.launch {
                             vm.trash(item, run).join()
                             settled++
@@ -164,7 +178,7 @@ fun GalleryViewer(
                     minimalBar = immersive,
                     onSoundOn = { sound = true },
                     loop = !prefs.endNext,
-                    onEnded = { if (prefs.endNext && index < items.lastIndex) index++ },
+                    onEnded = { if (prefs.endNext && index < items.lastIndex) goTo(index + 1) },
                 )
             }
             if (showRibbon) FolderRibbon(item.relativePath, Modifier.align(Alignment.TopStart).padding(12.dp))
@@ -174,7 +188,7 @@ fun GalleryViewer(
             ActionsBar(
                 item = item,
                 onShare = { shareMedia(context, item) },
-                onCrop = { cropping = item to index.coerceIn(0, items.lastIndex) },
+                onCrop = { cropping = item },
                 onInfo = { showInfo = true },
                 onToggleFavorite = toggleFavorite,
                 soundOn = sound,

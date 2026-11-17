@@ -52,6 +52,12 @@ class GallerySearchTest {
         assertEquals(listOf(4L), ids("12 février"))
     }
 
+    /** Revue : le dossier, c'est son nom (« Camera »), pas tout le chemin (« DCIM » collerait à presque tout). */
+    @Test
+    fun folder_matchesNameNotWholePath() {
+        assertEquals(emptyList<Long>(), ids("dcim"))
+    }
+
     @Test
     fun blankQuery_matchesNothing() {
         assertEquals(emptyList<Long>(), ids("   "))

@@ -80,9 +80,12 @@ object ShareReturn {
     fun consume(): Boolean = pending.also { pending = false }
 }
 
-/** Partage de plusieurs médias d'un coup (sélection de la Galerie). */
+/** Au-delà, Android ne peut pas transmettre la liste au partage (environ 1 Mo par appel). */
+const val SHARE_MAX = 300
+
+/** Partage de plusieurs médias d'un coup (sélection de la Galerie) ; l'écran limite à [SHARE_MAX]. */
 fun shareMany(context: Context, items: List<MediaItem>) {
-    if (items.isEmpty()) return
+    if (items.isEmpty() || items.size > SHARE_MAX) return
     if (items.size == 1) return shareMedia(context, items[0])
     ShareReturn.mark()
     val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {

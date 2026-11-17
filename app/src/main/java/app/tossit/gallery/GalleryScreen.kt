@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import app.tossit.media.LocalUiPrefs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -156,10 +159,20 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     val inAlbum = !searching && view == GalleryView.ALBUMS && album != null
     // La liste affichée (et parcourue par le visionneur).
     val inTrash = inAlbum && album == TRASH
-    val shown: List<MediaItem> = remember(list, view, album, hidden, trashed, query) {
+    // Recherche hors du fil de l'écran : index préparé une fois par liste, puis 150 ms après la dernière lettre.
+    val searchIdx by produceState(emptyList<SearchEntry>(), list, hidden, searching) {
+        value = if (list == null || !searching) emptyList()
+        else withContext(Dispatchers.Default) { searchIndex(visiblePhotos(list, hidden), ZoneId.systemDefault()) }
+    }
+    val results by produceState(emptyList<MediaItem>(), searchIdx, query) {
+        val q = query ?: return@produceState
+        delay(150)
+        value = withContext(Dispatchers.Default) { search(searchIdx, q) }
+    }
+    val shown: List<MediaItem> = remember(list, view, album, hidden, trashed, query, results) {
         when {
             list == null -> emptyList()
-            query != null -> searchMedia(visiblePhotos(list, hidden), query!!, ZoneId.systemDefault())
+            query != null -> results
             view == GalleryView.PHOTOS -> visiblePhotos(list, hidden)
             album == RECENTS -> recents(list)
             album == TRASH -> trashed
@@ -192,9 +205,16 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     val selecting = selected.isNotEmpty()
     val selectedItems = { shown.filter { it.id in selected } }
 
-    if (inAlbum && opened == null) BackHandler { album = null }
-    if (searching && opened == null) BackHandler { query = null }
-    BackHandler(enabled = selecting && opened == null) { selected = emptySet() } // déclaré après : passe devant
+    // Un seul Retour, dans l'ordre : sélection, puis recherche, puis album (le visionneur a le sien).
+    BackHandler(enabled = opened == null && (selecting || searching || inAlbum)) {
+        when {
+            selecting -> selected = emptySet()
+            searching -> query = null
+            else -> album = null
+        }
+    }
+    // Liste vidée pendant la visite (dernier élément jeté, restauré…) : retour à la grille.
+    LaunchedEffect(shown.isEmpty(), list != null) { if (list != null && shown.isEmpty()) openedId = null }
 
     confirmDelete?.let { targets ->
         AlertDialog(
@@ -338,7 +358,15 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                     val addFavorite = favoriteTarget(items)
                     SelectionActions(
                         addFavorite = addFavorite,
-                        onShare = { app.tossit.media.shareMany(context, items) },
+                        onShare = {
+                            if (items.size > app.tossit.media.SHARE_MAX) {
+                                android.widget.Toast.makeText(
+                                    context, context.getString(R.string.share_too_many, app.tossit.media.SHARE_MAX), android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            } else {
+                                app.tossit.media.shareMany(context, items)
+                            }
+                        },
                         onFavorite = { vm.favoriteMany(items, addFavorite, launcher::run) },
                         onMove = {
                             vm.loadFolders()
@@ -462,6 +490,9 @@ private fun MediaGrid(
     val ordered = remember(groups) { groups.flatMap { g -> g.items.map { it.id } } }
     val rank = remember(ordered) { ordered.withIndex().associate { (i, id) -> id to i } }
     val latestSelected by rememberUpdatedState(selected)
+    // Lus à jour par le geste, qui ne redémarre pas quand la liste change (sinon une relecture coupait le glisser).
+    val latestOrdered by rememberUpdatedState(ordered)
+    val latestRank by rememberUpdatedState(rank)
     val latestOnChange by rememberUpdatedState(onSelectionChange)
     val haptics = LocalView.current
     val vibrations = LocalUiPrefs.current.vibrations
@@ -474,8 +505,8 @@ private fun MediaGrid(
     }?.key as? Long
 
     fun extendTo(p: Offset) {
-        val r = idAt(p)?.let { rank[it] } ?: return
-        latestOnChange(dragSelect(session.base, ordered, session.anchor, r, session.adding))
+        val r = idAt(p)?.let { latestRank[it] } ?: return
+        latestOnChange(dragSelect(session.base, latestOrdered, session.anchor, r, session.adding))
     }
 
     // Défilement automatique quand le doigt approche du haut ou du bas pendant un glissement.
@@ -503,11 +534,11 @@ private fun MediaGrid(
         maxColumns = 8,
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(ordered) {
+            .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { p ->
                         val id = idAt(p) ?: return@detectDragGesturesAfterLongPress
-                        session.anchor = rank[id] ?: return@detectDragGesturesAfterLongPress
+                        session.anchor = latestRank[id] ?: return@detectDragGesturesAfterLongPress
                         session.adding = id !in latestSelected
                         session.base = latestSelected
                         pointer = p

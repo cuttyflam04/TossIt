@@ -11,6 +11,7 @@
     <string name="album_unpin">Désépingler</string>
     <string name="back">Retour</string>
     <string name="search">Rechercher</string>
+    <string name="share_too_many">Tu peux partager jusqu\'à %d éléments d\'un coup.</string>
     <string name="search_hint">Nom, dossier, date…</string>
     <string name="clear">Effacer</string>
     <string name="no_results">Aucun résultat.</string>

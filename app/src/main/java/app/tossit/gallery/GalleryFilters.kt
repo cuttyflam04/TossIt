@@ -9,6 +9,21 @@ data class Album(val path: String, val name: String, val count: Int, val cover: 
 fun visiblePhotos(all: List<MediaItem>, hidden: Set<String>): List<MediaItem> =
     if (hidden.isEmpty()) all else all.filter { it.relativePath !in hidden }
 
+/**
+ * Remet [item] à sa place dans une liste triée du plus récent au plus ancien (par date de prise), au lieu d'un rang
+ * mémorisé qui a pu changer entre-temps (nouvelle capture…). S'il y est déjà, la liste est rendue telle quelle.
+ */
+fun insertByDate(list: List<MediaItem>, item: MediaItem): List<MediaItem> {
+    if (list.any { it.id == item.id }) return list
+    var lo = 0
+    var hi = list.size
+    while (lo < hi) { // premier rang dont la date est plus ancienne que celle de l'item
+        val mid = (lo + hi) / 2
+        if (list[mid].dateTaken >= item.dateTaken) lo = mid + 1 else hi = mid
+    }
+    return list.toMutableList().apply { add(lo, item) }
+}
+
 /** Récents : ce qui est arrivé en dernier sur le téléphone, tous dossiers confondus. */
 fun recents(all: List<MediaItem>): List<MediaItem> = all.sortedByDescending { it.dateAdded }
 

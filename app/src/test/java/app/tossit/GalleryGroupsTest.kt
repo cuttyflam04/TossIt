@@ -60,6 +60,14 @@ class GalleryGroupsTest {
         assertEquals(GroupLabel.Yesterday, groups[0].label)
     }
 
+    /** Revue I-3 : une liste un instant mal triée (ré-insertion) ne doit pas produire deux clés identiques. */
+    @Test
+    fun keys_uniqueEvenIfListNotSorted() {
+        val items = listOf(at(2026, 3, 3), at(2026, 3, 2), at(2026, 3, 3))
+        val keys = groupMedia(items, today, zone, byMonth = false).map { it.key }
+        assertEquals(keys.toSet().size, keys.size)
+    }
+
     @Test
     fun keys_areUnique() {
         val items = listOf(at(2026, 11, 17), at(2026, 11, 16), at(2026, 3, 2))

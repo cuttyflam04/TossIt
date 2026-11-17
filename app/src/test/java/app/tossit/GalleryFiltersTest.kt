@@ -5,6 +5,7 @@ import app.tossit.gallery.GroupLabel
 import app.tossit.gallery.albumItems
 import app.tossit.gallery.albums
 import app.tossit.gallery.groupMedia
+import app.tossit.gallery.insertByDate
 import app.tossit.gallery.recents
 import app.tossit.gallery.visiblePhotos
 import java.time.LocalDate
@@ -55,6 +56,16 @@ class GalleryFiltersTest {
         assertEquals(2, camera.count)
         assertEquals(1L, camera.cover.id) // le plus récent
         assertEquals(true, list.first { it.path == "Download/" }.hidden)
+    }
+
+    /** Revue I-3 : remettre un média à sa place par sa date, pas par un rang qui a pu changer. */
+    @Test
+    fun insertByDate_keepsDescendingOrder() {
+        val list = listOf(m(1, "A/", 500), m(2, "A/", 300), m(3, "A/", 100))
+        assertEquals(listOf(1L, 4L, 2L, 3L), insertByDate(list, m(4, "A/", 400)).map { it.id })
+        assertEquals(listOf(4L, 1L, 2L, 3L), insertByDate(list, m(4, "A/", 900)).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L, 4L), insertByDate(list, m(4, "A/", 50)).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), insertByDate(list, m(2, "A/", 300)).map { it.id }) // déjà là : pas de doublon
     }
 
     @Test

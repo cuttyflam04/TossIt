@@ -110,12 +110,10 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun restore(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
             if (items.isEmpty()) return@withLock
-            if (request { run(repo.trashRequest(items, false)) }) {
-                val ids = items.mapTo(HashSet()) { it.id }
-                _trashed.value = _trashed.value.filterNot { it.id in ids }
-            } else {
-                fail(R.string.restore_failed)
-            }
+            val done = chunked(items, { repo.trashRequest(it, false) }, run)
+            val ids = done.mapTo(HashSet()) { it.id }
+            _trashed.value = _trashed.value.filterNot { it.id in ids }
+            if (done.size < items.size) fail(R.string.restore_failed)
         }
     }
 
@@ -123,12 +121,10 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteForever(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
             if (items.isEmpty()) return@withLock
-            if (request { run(repo.deleteRequest(items)) }) {
-                val ids = items.mapTo(HashSet()) { it.id }
-                _trashed.value = _trashed.value.filterNot { it.id in ids }
-            } else {
-                fail(R.string.delete_failed)
-            }
+            val done = chunked(items, { repo.deleteRequest(it) }, run)
+            val ids = done.mapTo(HashSet()) { it.id }
+            _trashed.value = _trashed.value.filterNot { it.id in ids }
+            if (done.size < items.size) fail(R.string.delete_failed)
         }
     }
 
@@ -143,26 +139,40 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private fun list() = _items.value.orEmpty()
     private fun indexOf(item: MediaItem) = list().indexOfFirst { it.id == item.id }
 
-    /** Remplace (ou retire si [with] est nul) l'élément [id] ; ajoute [with] au rang [at] s'il n'y était pas. */
-    private fun put(id: Long, with: MediaItem?, at: Int = -1) {
-        val l = list().toMutableList()
-        val i = l.indexOfFirst { it.id == id }
-        when {
-            i >= 0 && with != null -> l[i] = with
-            i >= 0 -> l.removeAt(i)
-            with != null -> l.add(at.coerceIn(0, l.size), with)
-        }
-        _items.value = l
+    // Mises à jour locales immédiates (la relecture MediaStore suit). D'un seul passage, même pour 20 000 médias.
+    private fun update(changed: List<MediaItem>) {
+        val byId = changed.associateBy { it.id }
+        _items.value = list().map { byId[it.id] ?: it }
     }
 
-    /** Une requête qui lève une exception (média disparu entre-temps…) compte comme un refus. */
+    private fun remove(items: List<MediaItem>) {
+        val ids = items.mapTo(HashSet()) { it.id }
+        _items.value = list().filterNot { it.id in ids }
+    }
+
+    /** Remet des médias à leur place par leur date (jamais par un rang mémorisé qui a pu changer). */
+    private fun insert(items: List<MediaItem>) {
+        _items.value = if (items.size == 1) {
+            insertByDate(list(), items[0])
+        } else {
+            val ids = list().mapTo(HashSet()) { it.id }
+            (list() + items.filter { it.id !in ids }).sortedByDescending { it.dateTaken }
+        }
+    }
+
+    /**
+     * Une requête qui lève une exception (média disparu entre-temps, liste trop grosse pour Android…) compte comme
+     * un refus.
+     */
     private suspend fun request(block: suspend () -> Boolean) = try {
         block()
-    } catch (e: IllegalArgumentException) {
-        false
-    } catch (e: SecurityException) {
+    } catch (e: RuntimeException) {
         false
     }
+
+    /** Requête MediaStore groupée, par paquets (limite d'Android) ; rend les médias acceptés. */
+    private suspend fun chunked(items: List<MediaItem>, make: (List<MediaItem>) -> android.app.PendingIntent, run: RequestRunner) =
+        items.chunked(MediaRepository.CHUNK).filter { chunk -> request { run(make(chunk)) } }.flatten()
 
     private fun fail(@StringRes text: Int) {
         _message.value = text
@@ -172,7 +182,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         mutex.withLock {
             if (request { run(repo.trashRequest(listOf(item), true)) }) {
                 val index = indexOf(item)
-                put(item.id, null)
+                remove(listOf(item))
                 _undo.value = GalleryUndo.Trash(item, index)
             } else {
                 fail(R.string.trash_failed)
@@ -187,7 +197,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
                 val byFile = !folderAccepts(path, item.isVideo)
                 // Même média, nouveau dossier : il garde sa place dans la galerie (par fichier, la relecture
                 // le remplacera par son nouvel id).
-                put(item.id, item.copy(relativePath = path))
+                update(listOf(item.copy(relativePath = path)))
                 _undo.value = GalleryUndo.Move(item, indexOf(item), path, byFile)
             } else {
                 fail(R.string.move_failed)
@@ -198,61 +208,60 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleFavorite(item: MediaItem, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
             val fav = !item.isFavorite
-            if (request { run(repo.favoriteRequest(listOf(item), fav)) }) put(item.id, item.copy(isFavorite = fav))
+            if (request { run(repo.favoriteRequest(listOf(item), fav)) }) update(listOf(item.copy(isFavorite = fav)))
             else fail(R.string.favorite_failed)
         }
     }
 
-    /** Sélection à la corbeille, en une seule requête. */
+    /** Sélection à la corbeille (par paquets de 500). */
     fun trashMany(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
             if (items.isEmpty()) return@withLock
-            if (request { run(repo.trashRequest(items, true)) }) {
-                val entries = items.map { it to indexOf(it) }.sortedBy { it.second }
-                items.forEach { put(it.id, null) }
-                _undo.value = GalleryUndo.TrashMany(entries)
-            } else {
-                fail(R.string.trash_failed)
+            val done = chunked(items, { repo.trashRequest(it, true) }, run)
+            if (done.isNotEmpty()) {
+                remove(done)
+                _undo.value = GalleryUndo.TrashMany(done.map { it to -1 })
             }
+            if (done.size < items.size) fail(R.string.trash_failed)
         }
     }
 
-    /** Sélection déplacée vers [path] (les médias déjà dans ce dossier sont laissés). */
+    /** Sélection déplacée vers [path] : une seule autorisation (par paquet), les médias déjà dans ce dossier sont laissés. */
     fun moveMany(items: List<MediaItem>, path: String, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
-            val moved = mutableListOf<Pair<MediaItem, Boolean>>()
-            for (item in items.filter { it.relativePath != path }) {
-                if (repo.move(item, path, run)) {
-                    moved += item to !folderAccepts(path, item.isVideo)
-                    put(item.id, item.copy(relativePath = path))
-                }
-            }
+            val todo = items.filter { it.relativePath != path }
+            val moved = repo.moveMany(todo, path, run)
+            update(moved.filter { !it.second }.map { it.first.copy(relativePath = path) })
             if (moved.isNotEmpty()) _undo.value = GalleryUndo.MoveMany(moved, path)
-            if (moved.size < items.count { it.relativePath != path }) fail(R.string.move_failed)
+            if (moved.size < todo.size) fail(R.string.move_failed)
         }
     }
 
-    /** Favori sur une sélection, en une seule requête. */
+    /** Favori sur une sélection (par paquets de 500). */
     fun favoriteMany(items: List<MediaItem>, fav: Boolean, run: RequestRunner) = viewModelScope.launch {
         mutex.withLock {
             if (items.isEmpty()) return@withLock
-            if (request { run(repo.favoriteRequest(items, fav)) }) items.forEach { put(it.id, it.copy(isFavorite = fav)) }
-            else fail(R.string.favorite_failed)
+            val done = chunked(items, { repo.favoriteRequest(it, fav) }, run)
+            update(done.map { it.copy(isFavorite = fav) })
+            if (done.size < items.size) fail(R.string.favorite_failed)
         }
     }
 
-    /** Rogne [item] (au rang [index]) ; la version rognée prend sa place. Va au bout même si l'écran part. */
-    suspend fun crop(item: MediaItem, index: Int, fractions: FloatArray, run: RequestRunner): Boolean = viewModelScope.async {
+    /**
+     * Rogne [item] ; la version rognée prend sa place (même date). Va au bout même si l'écran part.
+     * Rend la version rognée, ou null (un message dit pourquoi).
+     */
+    suspend fun crop(item: MediaItem, fractions: FloatArray, run: RequestRunner): MediaItem? = viewModelScope.async {
         mutex.withLock {
             when (val result = repo.cropItem(item, fractions, run)) {
                 is CropResult.Done -> {
-                    put(item.id, null)
-                    put(result.crop.id, result.crop, index)
-                    _undo.value = GalleryUndo.Crop(item, index, result.crop)
-                    true
+                    remove(listOf(item))
+                    insert(listOf(result.crop))
+                    _undo.value = GalleryUndo.Crop(item, -1, result.crop)
+                    result.crop
                 }
-                CropResult.NotAllowed -> false.also { fail(R.string.crop_not_allowed) }
-                CropResult.Failed -> false.also { fail(R.string.crop_failed) }
+                CropResult.NotAllowed -> null.also { fail(R.string.crop_not_allowed) }
+                CropResult.Failed -> null.also { fail(R.string.crop_failed) }
             }
         }
     }.await()
@@ -264,7 +273,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
             mutex.withLock {
                 val ok = when (undo) {
                     is GalleryUndo.Trash -> request { run(repo.trashRequest(listOf(undo.item), false)) }.also {
-                        if (it) put(undo.item.id, undo.item, undo.index)
+                        if (it) insert(listOf(undo.item))
                     }
                     is GalleryUndo.Move -> {
                         val back = if (!undo.byFile && folderAccepts(undo.item.relativePath, undo.item.isVideo)) {
@@ -272,23 +281,31 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
                         } else {
                             repo.moveFile(undo.to, undo.item.name, undo.item.relativePath) != null
                         }
-                        back.also { if (it && !undo.byFile) put(undo.item.id, undo.item) }
+                        back.also { if (it && !undo.byFile) update(listOf(undo.item)) }
                     }
-                    is GalleryUndo.TrashMany -> request { run(repo.trashRequest(undo.entries.map { it.first }, false)) }.also {
-                        if (it) undo.entries.forEach { (item, index) -> put(item.id, item, index) }
+                    is GalleryUndo.TrashMany -> {
+                        val all = undo.entries.map { it.first }
+                        val back = chunked(all, { repo.trashRequest(it, false) }, run)
+                        insert(back)
+                        back.size == all.size
                     }
-                    is GalleryUndo.MoveMany -> undo.entries.map { (item, byFile) ->
-                        val back = if (!byFile && folderAccepts(item.relativePath, item.isVideo)) {
-                            repo.move(item.copy(relativePath = undo.to), item.relativePath, run)
-                        } else {
-                            repo.moveFile(undo.to, item.name, item.relativePath) != null
+                    is GalleryUndo.MoveMany -> {
+                        // Retour groupé par dossier d'origine : une autorisation par dossier, pas par média.
+                        val viaStore = undo.entries.filter { !it.second }.map { it.first }
+                        val viaFile = undo.entries.filter { it.second }.map { it.first }
+                        var ok = true
+                        viaStore.groupBy { it.relativePath }.forEach { (from, group) ->
+                            val back = repo.moveMany(group.map { it.copy(relativePath = undo.to) }, from, run)
+                            update(back.map { it.first.copy(relativePath = from) })
+                            if (back.size < group.size) ok = false
                         }
-                        back.also { ok -> if (ok && !byFile) put(item.id, item) }
-                    }.all { it }
+                        viaFile.forEach { if (repo.moveFile(undo.to, it.name, it.relativePath) == null) ok = false }
+                        ok
+                    }
                     is GalleryUndo.Crop -> repo.undoCrop(undo.item, undo.crop, run).also {
                         if (it) {
-                            put(undo.crop.id, null)
-                            put(undo.item.id, undo.item, undo.index)
+                            remove(listOf(undo.crop))
+                            insert(listOf(undo.item))
                         }
                     }
                 }

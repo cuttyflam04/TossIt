@@ -28,6 +28,7 @@ fun groupMedia(
     dateOf: (MediaItem) -> Long = { it.dateTaken }, // Récents : date d'ajout
 ): List<GalleryGroup> {
     val groups = mutableListOf<GalleryGroup>()
+    val seen = HashSet<String>()
     var currentKey: String? = null
     var current = mutableListOf<MediaItem>()
     var currentLabel: GroupLabel? = null
@@ -45,13 +46,24 @@ fun groupMedia(
             }
         }
         if (key != currentKey) {
-            if (currentKey != null) groups += GalleryGroup(currentKey, currentLabel!!, current)
+            if (currentKey != null) groups += GalleryGroup(uniqueKey(currentKey, seen), currentLabel!!, current)
             currentKey = key
             currentLabel = label
             current = mutableListOf()
         }
         current += item
     }
-    if (currentKey != null) groups += GalleryGroup(currentKey, currentLabel!!, current)
+    if (currentKey != null) groups += GalleryGroup(uniqueKey(currentKey, seen), currentLabel!!, current)
     return groups
+}
+
+/**
+ * Clé de grille jamais répétée : si la liste est un instant mal triée (même jour en deux morceaux), la grille
+ * planterait sur deux clés identiques (« Key was already used »).
+ */
+private fun uniqueKey(key: String, seen: MutableSet<String>): String {
+    var k = key
+    var n = 2
+    while (!seen.add(k)) k = "$key#${n++}"
+    return k
 }
