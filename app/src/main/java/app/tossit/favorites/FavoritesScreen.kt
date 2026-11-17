@@ -43,6 +43,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.key
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.async
 import app.tossit.data.SettingsStore
 import app.tossit.media.ActionsBar
 import app.tossit.media.FolderRibbon
@@ -93,9 +94,10 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
 
     val undoSeconds: StateFlow<Int> = settings.undoSeconds.stateIn(viewModelScope, SharingStarted.Eagerly, 5)
 
-    /** Dernier rognage annulable : (original à la corbeille, version rognée). */
-    private val _cropUndo = MutableStateFlow<Pair<MediaItem, MediaItem>?>(null)
-    val cropUndo: StateFlow<Pair<MediaItem, MediaItem>?> = _cropUndo.asStateFlow()
+    /** Dernier rognage annulable : original à la corbeille, version rognée, rang dans la liste. */
+    data class CropUndo(val original: MediaItem, val crop: MediaItem, val index: Int)
+    private val _cropUndo = MutableStateFlow<CropUndo?>(null)
+    val cropUndo: StateFlow<CropUndo?> = _cropUndo.asStateFlow()
     private val _message = MutableStateFlow<Int?>(null)
     val message: StateFlow<Int?> = _message.asStateFlow()
     private var lastOrder: app.tossit.data.FavoritesOrder? = null
@@ -121,24 +123,25 @@ class FavoritesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Rogne [item] (au rang [index] du visionneur) : la version rognée prend sa place. true si remplacée. */
-    suspend fun crop(item: MediaItem, index: Int, fractions: FloatArray, run: RequestRunner): Boolean =
+    // viewModelScope : l'enregistrement va jusqu'au bout même si l'écran part entre-temps (Retour, rotation…).
+    suspend fun crop(item: MediaItem, index: Int, fractions: FloatArray, run: RequestRunner): Boolean = viewModelScope.async {
         when (val result = repo.cropItem(item, fractions, run)) {
             is app.tossit.crop.CropResult.Done -> {
                 putAt(index, result.crop, item)
-                _cropUndo.value = item to result.crop
+                _cropUndo.value = CropUndo(item, result.crop, index)
                 true
             }
             app.tossit.crop.CropResult.NotAllowed -> false.also { _message.value = R.string.crop_not_allowed }
             app.tossit.crop.CropResult.Failed -> false.also { _message.value = R.string.crop_failed }
         }
+    }.await()
 
     fun undoCrop(run: RequestRunner) {
-        val (original, crop) = _cropUndo.value ?: return
+        val undo = _cropUndo.value ?: return
         _cropUndo.value = null
         viewModelScope.launch {
-            val index = _items.value.orEmpty().indexOfFirst { it.id == crop.id }
-            if (repo.undoCrop(original, crop, run)) {
-                if (index >= 0) putAt(index, original, crop)
+            if (repo.undoCrop(undo.original, undo.crop, run)) {
+                putAt(undo.index, undo.original, undo.crop)
             } else {
                 _message.value = R.string.restore_failed
             }
@@ -255,15 +258,15 @@ fun FullscreenViewer(
     var index by remember { mutableIntStateOf(start) }
     var heart by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
-    var cropping by remember { mutableStateOf(false) }
+    // Photo et rang fixés à l'ouverture de l'éditeur : la liste change pendant l'enregistrement (corbeille).
+    var cropping by remember { mutableStateOf<Pair<MediaItem, Int>?>(null) }
     var showControls by remember { mutableStateOf(false) }
     val item = items[index.coerceAtMost(items.lastIndex)]
-    if (cropping) {
-        val at = index.coerceAtMost(items.lastIndex)
+    cropping?.let { (target, at) ->
         CropScreen(
-            item,
-            onClose = { cropping = false },
-            onSave = { fractions -> onCropSave(item, at, fractions) },
+            target,
+            onClose = { cropping = null },
+            onSave = { fractions -> onCropSave(target, at, fractions) },
             modifier = modifier,
         )
         return
@@ -328,7 +331,7 @@ fun FullscreenViewer(
             ActionsBar(
                 item = item,
                 onShare = { onShare(item) },
-                onCrop = { cropping = true },
+                onCrop = { cropping = item to index.coerceAtMost(items.lastIndex) },
                 onInfo = { showInfo = true },
                 onToggleFavorite = toggle,
                 soundOn = sound,

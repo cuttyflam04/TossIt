@@ -226,8 +226,14 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
      * Sous le verrou du paquet : la synchro MediaStore (corbeille + nouvelle image) attend la fin.
      * true si la photo a été remplacée ; sinon un message dit pourquoi.
      */
-    suspend fun crop(item: MediaItem, fractions: FloatArray, run: RequestRunner): Boolean = mutex.withLock {
-        when (val result = repo.cropItem(item, fractions, run)) {
+    // viewModelScope : si l'écran part pendant l'enregistrement (Retour, rotation…), l'enregistrement va
+    // jusqu'au bout (sinon l'original pouvait rester à la corbeille sans version rognée).
+    suspend fun crop(item: MediaItem, fractions: FloatArray, run: RequestRunner): Boolean = viewModelScope.async {
+        mutex.withLock { cropLocked(item, fractions, run) }
+    }.await()
+
+    private suspend fun cropLocked(item: MediaItem, fractions: FloatArray, run: RequestRunner): Boolean {
+        return when (val result = repo.cropItem(item, fractions, run)) {
             is CropResult.Done -> {
                 val crop = result.crop
                 val index = deck.remove(item.id).takeIf { it >= 0 } ?: deck.position // absent : à la place du courant
@@ -301,8 +307,11 @@ class RandomViewModel(app: Application) : AndroidViewModel(app) {
      * changerait sous le doigt, et le dossier choisi viserait un autre média.
      */
     fun reshuffleOnReturn() {
-        if (!_state.value.picking) reshuffle()
+        if (!_state.value.picking && !editing) reshuffle()
     }
+
+    /** Éditeur de rognage ouvert : pas de nouveau tirage au retour (la version rognée doit reprendre la même place). */
+    var editing = false
     fun toggleFolder(path: String) = act {
         val s = _state.value.selected
         setSelection(if (path in s) s - path else s + path)

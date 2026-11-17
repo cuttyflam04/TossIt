@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +98,10 @@ fun RandomScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, 
 
     var cropping by remember { mutableStateOf<MediaItem?>(null) }
     cropping?.let { item ->
+        DisposableEffect(Unit) {
+            vm.editing = true
+            onDispose { vm.editing = false }
+        }
         Box(modifier) {
             CropScreen(
                 item,

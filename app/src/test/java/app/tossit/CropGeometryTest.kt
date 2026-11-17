@@ -117,6 +117,25 @@ class CropGeometryTest {
         assertArrayEquals(floatArrayOf(0f, 0f, 1f, 1f), frameFractions(start(), w, h), 1e-4f)
     }
 
+    /** Revue finale I-1 : en float32, le cadre « égal » à l'image peut la dépasser d'un ULP ; coerceIn plantait. */
+    @Test
+    fun pan_and_zoom_doNotCrash_onFloatRounding() {
+        val a = Box(63f, 105f, 1017f, 2067f) // écran 1080 × 2340, densité 2,625
+        val v = initialView(3000f, 4000f, a)
+        panImage(v, 5f, -5f, 3000f, 4000f)
+        zoomImage(v, 1f, 500f, 1000f, 3000f, 4000f, v.scale * 8)
+    }
+
+    /** Revue finale I-1 : image plus étroite que la taille minimale (capture défilante). */
+    @Test
+    fun drag_onImageNarrowerThanMinSize_doesNotCrash() {
+        val v = initialView(1080f, 20000f, area)
+        // image affichée ~108 px de large, taille minimale 200 px
+        val d = dragHandle(v, Handle.LEFT, 10f, 0f, 1080f, 20000f, 200f)
+        assertTrue(d.frame.width > 0f)
+        assertTrue(d.frame.left >= v.frame.left - 0.01f && d.frame.right <= v.frame.right + 0.01f)
+    }
+
     @Test
     fun lerp_halfway() {
         val a = start()

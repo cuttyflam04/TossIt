@@ -51,21 +51,29 @@ fun hitHandle(v: CropView, x: Float, y: Float, reach: Float): Handle? {
     }
 }
 
-/** Tire un bord ou un coin ; le cadre reste dans l'image et ne descend pas sous [minSize]. */
+/**
+ * coerceIn qui ne plante jamais : en float32, un cadre « égal » à l'image peut la dépasser d'un ULP et donner
+ * des bornes inversées (revue finale I-1).
+ */
+private fun Float.clampSafe(a: Float, b: Float): Float = coerceIn(min(a, b), max(a, b))
+
+/** Tire un bord ou un coin ; le cadre reste dans l'image et ne descend pas sous [minSize] (ni sous l'image). */
 fun dragHandle(v: CropView, h: Handle, dx: Float, dy: Float, imageW: Float, imageH: Float, minSize: Float): CropView {
     val img = v.imageBox(imageW, imageH)
+    val minW = min(minSize, v.frame.width)
+    val minH = min(minSize, v.frame.height)
     var (l, t, r, b) = v.frame
-    if (h == Handle.LEFT || h == Handle.TOP_LEFT || h == Handle.BOTTOM_LEFT) l = (l + dx).coerceIn(img.left, r - minSize)
-    if (h == Handle.RIGHT || h == Handle.TOP_RIGHT || h == Handle.BOTTOM_RIGHT) r = (r + dx).coerceIn(l + minSize, img.right)
-    if (h == Handle.TOP || h == Handle.TOP_LEFT || h == Handle.TOP_RIGHT) t = (t + dy).coerceIn(img.top, b - minSize)
-    if (h == Handle.BOTTOM || h == Handle.BOTTOM_LEFT || h == Handle.BOTTOM_RIGHT) b = (b + dy).coerceIn(t + minSize, img.bottom)
+    if (h == Handle.LEFT || h == Handle.TOP_LEFT || h == Handle.BOTTOM_LEFT) l = (l + dx).clampSafe(img.left, r - minW)
+    if (h == Handle.RIGHT || h == Handle.TOP_RIGHT || h == Handle.BOTTOM_RIGHT) r = (r + dx).clampSafe(l + minW, img.right)
+    if (h == Handle.TOP || h == Handle.TOP_LEFT || h == Handle.TOP_RIGHT) t = (t + dy).clampSafe(img.top, b - minH)
+    if (h == Handle.BOTTOM || h == Handle.BOTTOM_LEFT || h == Handle.BOTTOM_RIGHT) b = (b + dy).clampSafe(t + minH, img.bottom)
     return v.copy(frame = Box(l, t, r, b))
 }
 
 /** Décalage ramené pour que l'image couvre toujours le cadre. */
 private fun CropView.clamped(w: Float, h: Float): CropView = copy(
-    offsetX = offsetX.coerceIn(frame.right - scale * w, frame.left),
-    offsetY = offsetY.coerceIn(frame.bottom - scale * h, frame.top),
+    offsetX = offsetX.clampSafe(frame.right - scale * w, frame.left),
+    offsetY = offsetY.clampSafe(frame.bottom - scale * h, frame.top),
 )
 
 /** Déplace l'image sous le cadre (le cadre ne bouge pas). */

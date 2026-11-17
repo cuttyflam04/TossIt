@@ -113,6 +113,9 @@ private fun CropEditor(item: MediaItem, g: ImageGeometry, onClose: () -> Unit, o
         val motion = remember { Animatable(0f) }
         var animation by remember { mutableStateOf<Job?>(null) }
 
+        // Pendant l'enregistrement, Retour ne fait rien (déclaré après celui de CropScreen : il passe devant).
+        BackHandler(enabled = saving) {}
+
         fun animateTo(target: CropView) {
             animation?.cancel()
             val from = view

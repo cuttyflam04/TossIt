@@ -161,20 +161,21 @@ class MediaRepository(context: Context) {
         return replaceWithCrop(store, item, out) { encodeCrop(item, fractions, out.format) }
     }
 
-    /** Annule un rognage : la version rognée est supprimée, puis l'original sort de la corbeille. */
+    /**
+     * Annule un rognage, sans rien perdre : la version rognée part à la corbeille (pas d'effacement définitif),
+     * puis l'original en sort. Si l'original ne peut pas revenir, la version rognée ressort aussi.
+     * Une version rognée déjà disparue (effacée ailleurs) ne bloque pas le retour de l'original.
+     */
     suspend fun undoCrop(original: MediaItem, crop: MediaItem, run: RequestRunner): Boolean {
-        val deleted = withContext(Dispatchers.IO) {
-            val byMediaStore = try {
-                resolver.delete(crop.uri, null, null) > 0
-            } catch (e: SecurityException) {
-                false
-            }
-            byMediaStore || (hasAllFilesAccess() && File(storageRoot, crop.relativePath + crop.name).let { f ->
-                f.delete().also { if (it) scan(f.path) }
-            })
+        val cropStillThere = item(crop.id) != null
+        if (cropStillThere && !request { run(trashRequest(listOf(crop), true)) }) {
+            Log.w(TAG, "crop: annulation, version rognée non mise à la corbeille")
+            return false
         }
-        if (!deleted) Log.w(TAG, "crop: annulation, version rognée non supprimée")
-        return deleted && request { run(trashRequest(listOf(original), false)) }
+        if (request { run(trashRequest(listOf(original), false)) }) return true
+        Log.w(TAG, "crop: annulation, original non restauré")
+        if (cropStillThere) request { run(trashRequest(listOf(crop), false)) }
+        return false
     }
 
     /** Une requête qui lève une exception (média disparu entre-temps…) compte comme un refus. */
