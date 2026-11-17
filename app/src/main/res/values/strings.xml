@@ -13,6 +13,10 @@
     <string name="album_pin">Pin</string>
     <string name="album_unpin">Unpin</string>
     <string name="back">Back</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Name, folder, date…</string>
+    <string name="clear">Clear</string>
+    <string name="no_results">Nothing found.</string>
     <string name="trash_album">Trash</string>
     <string name="restore">Restore</string>
     <string name="delete_forever">Delete forever</string>

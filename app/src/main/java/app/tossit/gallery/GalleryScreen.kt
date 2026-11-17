@@ -9,6 +9,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -117,6 +121,8 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     var confirmDelete by remember { mutableStateOf<List<MediaItem>?>(null) } // suppression définitive à confirmer
     var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var album by rememberSaveable { mutableStateOf<String?>(null) } // album ouvert (ou RECENTS)
+    var query by rememberSaveable { mutableStateOf<String?>(null) } // recherche ouverte (null = fermée)
+    val searchGrid = rememberLazyGridState()
     // États de défilement gardés pendant le visionneur ou un album ouvert : retour au même endroit.
     val photosGrid = rememberLazyGridState()
     val albumsGrid = rememberLazyGridState()
@@ -146,12 +152,14 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     }
 
     val list = all
-    val inAlbum = view == GalleryView.ALBUMS && album != null
+    val searching = query != null
+    val inAlbum = !searching && view == GalleryView.ALBUMS && album != null
     // La liste affichée (et parcourue par le visionneur).
     val inTrash = inAlbum && album == TRASH
-    val shown: List<MediaItem> = remember(list, view, album, hidden, trashed) {
+    val shown: List<MediaItem> = remember(list, view, album, hidden, trashed, query) {
         when {
             list == null -> emptyList()
+            query != null -> searchMedia(visiblePhotos(list, hidden), query!!, ZoneId.systemDefault())
             view == GalleryView.PHOTOS -> visiblePhotos(list, hidden)
             album == RECENTS -> recents(list)
             album == TRASH -> trashed
@@ -168,19 +176,24 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
         }
         groupMedia(shown, LocalDate.now(), ZoneId.systemDefault(), byMonth, dateOf)
     }
-    val gridState = if (inAlbum) albumGrid else photosGrid
+    val gridState = when {
+        searching -> searchGrid
+        inAlbum -> albumGrid
+        else -> photosGrid
+    }
     val opened = openedId
 
     // Sélection multiple : vide = mode normal. Effacée quand on change de vue ou d'album.
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     var movingSelection by remember { mutableStateOf(false) }
-    LaunchedEffect(view, album) { selected = emptySet() }
+    LaunchedEffect(view, album, searching) { selected = emptySet() }
     // Les médias disparus (corbeille ailleurs…) quittent la sélection.
     LaunchedEffect(shown) { if (selected.isNotEmpty()) selected = selected intersect shown.mapTo(HashSet()) { it.id } }
     val selecting = selected.isNotEmpty()
     val selectedItems = { shown.filter { it.id in selected } }
 
     if (inAlbum && opened == null) BackHandler { album = null }
+    if (searching && opened == null) BackHandler { query = null }
     BackHandler(enabled = selecting && opened == null) { selected = emptySet() } // déclaré après : passe devant
 
     confirmDelete?.let { targets ->
@@ -253,6 +266,8 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                         onClose = { selected = emptySet() },
                         onSelectAll = { selected = shown.mapTo(HashSet()) { it.id } },
                     )
+                } else if (searching) {
+                    SearchBar(query.orEmpty(), onChange = { query = it }, onClose = { query = null })
                 } else if (inAlbum) {
                     val path = album!!
                     val virtual = path == RECENTS || path == TRASH
@@ -269,11 +284,12 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                         onEmptyTrash = if (path == TRASH && shown.isNotEmpty()) ({ confirmDelete = shown }) else null,
                     )
                 } else {
-                    ViewSwitch(view, onChange = { vm.setView(it) })
+                    ViewSwitch(view, onChange = { vm.setView(it) }, onSearch = { query = "" })
                 }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     when {
-                        view == GalleryView.ALBUMS && album == null -> AlbumGrid(
+                        searching && query.isNullOrBlank() -> Unit // rien tant qu'on n'a rien tapé
+                        !searching && view == GalleryView.ALBUMS && album == null -> AlbumGrid(
                             all = list,
                             trashed = trashed,
                             pinned = pinned,
@@ -286,7 +302,13 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                             onTogglePinned = { vm.togglePinned(it) },
                         )
                         shown.isEmpty() -> Text(
-                            stringResource(if (inTrash) R.string.trash_empty_state else R.string.no_media),
+                            stringResource(
+                                when {
+                                    searching -> R.string.no_results
+                                    inTrash -> R.string.trash_empty_state
+                                    else -> R.string.no_media
+                                },
+                            ),
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -336,20 +358,48 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
 
 private fun folderName(path: String) = path.trimEnd('/').substringAfterLast('/')
 
-/** Photos | Albums, même style que le filtre de Random. */
+/** Photos | Albums, même style que le filtre de Random ; la loupe ouvre la recherche. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewSwitch(view: GalleryView, onChange: (GalleryView) -> Unit) {
+private fun ViewSwitch(view: GalleryView, onChange: (GalleryView) -> Unit, onSearch: () -> Unit) {
     val options = listOf(GalleryView.PHOTOS to R.string.gallery_photos, GalleryView.ALBUMS to R.string.gallery_albums)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        options.forEachIndexed { i, (v, label) ->
-            SegmentedButton(
-                selected = view == v,
-                onClick = { onChange(v) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                icon = {},
-            ) { Text(stringResource(label)) }
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
+            options.forEachIndexed { i, (v, label) ->
+                SegmentedButton(
+                    selected = view == v,
+                    onClick = { onChange(v) },
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                    icon = {},
+                ) { Text(stringResource(label)) }
+            }
         }
+        IconButton(onClick = onSearch) { Icon(TossItIcons.Search, stringResource(R.string.search)) }
+    }
+}
+
+/** Champ de recherche : retour, saisie (clavier ouvert d'emblée), effacer. */
+@Composable
+private fun SearchBar(query: String, onChange: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) { Icon(TossItIcons.Back, stringResource(R.string.back)) }
+        TextField(
+            value = query,
+            onValueChange = onChange,
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+            shape = RoundedCornerShape(50),
+            colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+            trailingIcon = if (query.isNotEmpty()) ({
+                IconButton(onClick = { onChange("") }) { Icon(TossItIcons.Close, stringResource(R.string.clear)) }
+            }) else null,
+            modifier = Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus),
+        )
     }
 }
 

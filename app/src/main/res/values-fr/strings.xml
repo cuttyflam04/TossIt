@@ -10,6 +10,10 @@
     <string name="album_pin">Épingler</string>
     <string name="album_unpin">Désépingler</string>
     <string name="back">Retour</string>
+    <string name="search">Rechercher</string>
+    <string name="search_hint">Nom, dossier, date…</string>
+    <string name="clear">Effacer</string>
+    <string name="no_results">Aucun résultat.</string>
     <string name="trash_album">Corbeille</string>
     <string name="restore">Restaurer</string>
     <string name="delete_forever">Supprimer définitivement</string>
