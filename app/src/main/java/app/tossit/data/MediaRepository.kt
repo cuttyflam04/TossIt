@@ -178,6 +178,20 @@ class MediaRepository(context: Context) {
         return false
     }
 
+    /**
+     * Garde la date de l'original (sinon la photo rognée remonte en tête des tris par date) : Android efface la
+     * DATE_TAKEN fournie à l'insertion quand il analyse le fichier (vu sur le Galaxy A15, PNG).
+     * [file] non nul : sa date de modification est aussi remise (accès à tous les fichiers), puis le fichier relu.
+     */
+    private suspend fun keepDate(uri: Uri, file: File?, dateTaken: Long) {
+        try {
+            if (file != null && hasAllFilesAccess() && file.setLastModified(dateTaken)) scan(file.path)
+            resolver.update(uri, ContentValues().apply { put(FileColumns.DATE_TAKEN, dateTaken) }, null, null)
+        } catch (e: Exception) {
+            Log.w(TAG, "crop: date de l'original non recopiée", e)
+        }
+    }
+
     /** Une requête qui lève une exception (média disparu entre-temps…) compte comme un refus. */
     private suspend fun request(block: suspend () -> Boolean) = try {
         block()
@@ -249,6 +263,7 @@ class MediaRepository(context: Context) {
                     uri = resolver.insert(images, values) ?: return@withContext null
                     resolver.openOutputStream(uri)!!.use { it.write(bytes) }
                     resolver.update(uri, ContentValues().apply { put(FileColumns.IS_PENDING, 0) }, null, null)
+                    keepDate(uri, File(storageRoot, original.relativePath + out.displayName), original.dateTaken)
                     ContentUris.parseId(uri)
                 } catch (e: Exception) {
                     Log.w(TAG, "crop: écriture MediaStore impossible dans ${original.relativePath}", e)
@@ -263,7 +278,11 @@ class MediaRepository(context: Context) {
             if (file.exists()) return@withContext null // jamais d'écrasement
             try {
                 file.writeBytes(bytes)
-                scan(file.path)?.let { ContentUris.parseId(it) }
+                file.setLastModified(original.dateTaken)
+                scan(file.path)?.let { uri ->
+                    keepDate(uri, null, original.dateTaken)
+                    ContentUris.parseId(uri)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "crop: écriture fichier impossible dans ${original.relativePath}", e)
                 file.delete()
