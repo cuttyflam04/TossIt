@@ -20,13 +20,19 @@ data class GalleryGroup(val key: String, val label: GroupLabel, val items: List<
  * Range [items] (déjà triés du plus récent au plus ancien) par jour, ou par mois si [byMonth].
  * L'année n'est affichée que si elle diffère de celle de [today].
  */
-fun groupMedia(items: List<MediaItem>, today: LocalDate, zone: ZoneId, byMonth: Boolean): List<GalleryGroup> {
+fun groupMedia(
+    items: List<MediaItem>,
+    today: LocalDate,
+    zone: ZoneId,
+    byMonth: Boolean,
+    dateOf: (MediaItem) -> Long = { it.dateTaken }, // Récents : date d'ajout
+): List<GalleryGroup> {
     val groups = mutableListOf<GalleryGroup>()
     var currentKey: String? = null
     var current = mutableListOf<MediaItem>()
     var currentLabel: GroupLabel? = null
     for (item in items) {
-        val date = Instant.ofEpochMilli(item.dateTaken).atZone(zone).toLocalDate()
+        val date = Instant.ofEpochMilli(dateOf(item)).atZone(zone).toLocalDate()
         val withYear = date.year != today.year
         val (key, label) = if (byMonth) {
             val m = YearMonth.from(date)

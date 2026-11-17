@@ -2,6 +2,14 @@
 <resources>
     <!-- Structure -->
     <string name="tab_gallery">Galerie</string>
+    <string name="gallery_photos">Photos</string>
+    <string name="gallery_albums">Albums</string>
+    <string name="recents">Récents</string>
+    <string name="hide_from_photos">Masquer de Photos</string>
+    <string name="show_in_photos">Afficher dans Photos</string>
+    <string name="album_pin">Épingler</string>
+    <string name="album_unpin">Désépingler</string>
+    <string name="back">Retour</string>
     <string name="today">Aujourd\'hui</string>
     <string name="yesterday">Hier</string>
     <string name="no_media">Aucune photo ni vidéo sur ce téléphone.</string>

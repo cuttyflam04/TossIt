@@ -337,6 +337,7 @@ class MediaRepository(context: Context) {
                 val favorite = c.getColumnIndexOrThrow(FileColumns.IS_FAVORITE)
                 val orientation = c.getColumnIndexOrThrow(FileColumns.ORIENTATION)
                 val mime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
+                val added = c.getColumnIndexOrThrow(FileColumns.DATE_ADDED)
                 buildList {
                     while (c.moveToNext()) {
                         val isVideo = c.getInt(type) == FileColumns.MEDIA_TYPE_VIDEO
@@ -353,6 +354,7 @@ class MediaRepository(context: Context) {
                                 isFavorite = c.getInt(favorite) == 1,
                                 orientation = if (isVideo) 0 else c.getInt(orientation),
                                 mimeType = c.getString(mime).orEmpty(),
+                                dateAdded = c.getLong(added) * 1000,
                             ),
                         )
                     }
@@ -395,6 +397,7 @@ class MediaRepository(context: Context) {
             FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DISPLAY_NAME, FileColumns.RELATIVE_PATH,
             FileColumns.DATE_TAKEN, FileColumns.DATE_MODIFIED, FileColumns.SIZE, FileColumns.WIDTH,
             FileColumns.HEIGHT, FileColumns.IS_FAVORITE, FileColumns.ORIENTATION, FileColumns.MIME_TYPE,
+            FileColumns.DATE_ADDED,
         )
 
         /** Balises EXIF recopiées de l'original dans un rognage JPEG. */

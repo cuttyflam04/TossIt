@@ -31,6 +31,9 @@ enum class FavoritesOrder { RECENT, OLDEST, RANDOM }
 /** Onglet ouvert au lancement de l'app (noms identiques à ceux de l'énumération Tab). */
 enum class StartTab { GALLERY, RANDOM, FAVORITES, SLIDESHOW }
 
+/** Vue de l'onglet Galerie, retenue d'une ouverture à l'autre. */
+enum class GalleryView { PHOTOS, ALBUMS }
+
 class SettingsStore(context: Context) {
     private val store = context.applicationContext.dataStore
 
@@ -50,6 +53,8 @@ class SettingsStore(context: Context) {
         val showFolderRibbon = booleanPreferencesKey("show_folder_ribbon")
         val allFilesAsked = booleanPreferencesKey("all_files_asked")
         val randomGridMode = booleanPreferencesKey("random_grid_mode")
+        val hiddenFolders = stringSetPreferencesKey("hidden_folders")
+        val galleryView = stringPreferencesKey("gallery_view")
         fun gridColumns(key: String) = intPreferencesKey("grid_columns_$key")
         val startTab = stringPreferencesKey("start_tab")
         val vibrations = booleanPreferencesKey("vibrations")
@@ -94,7 +99,18 @@ class SettingsStore(context: Context) {
     suspend fun setAllFilesAsked() = set(Keys.allFilesAsked, true)
 
     /** Colonnes d'une grille ([key] = "random", "favorites" ou "folders"), 4 par défaut. */
-    fun gridColumns(key: String): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: 4 }
+    fun gridColumns(key: String, default: Int = 4): Flow<Int> = store.data.map { it[Keys.gridColumns(key)] ?: default }
+
+    /** Galerie : dossiers masqués de la vue Photos (toujours listés dans Albums). */
+    val hiddenFolders: Flow<Set<String>> = store.data.map { it[Keys.hiddenFolders] ?: emptySet() }
+    suspend fun toggleHidden(path: String) {
+        store.edit { p ->
+            val now = p[Keys.hiddenFolders] ?: emptySet()
+            p[Keys.hiddenFolders] = if (path in now) now - path else now + path
+        }
+    }
+    val galleryView: Flow<GalleryView> = store.data.map { p -> p[Keys.galleryView]?.let { runCatching { GalleryView.valueOf(it) }.getOrNull() } ?: GalleryView.PHOTOS }
+    suspend fun setGalleryView(value: GalleryView) = set(Keys.galleryView, value.name)
     suspend fun setGridColumns(key: String, columns: Int) = set(Keys.gridColumns(key), columns)
     val randomGridMode: Flow<Boolean> = store.data.map { it[Keys.randomGridMode] ?: false }
     suspend fun setRandomGridMode(value: Boolean) = set(Keys.randomGridMode, value)

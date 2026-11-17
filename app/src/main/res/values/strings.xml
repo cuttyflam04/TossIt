@@ -5,6 +5,14 @@
 
     <!-- Structure -->
     <string name="tab_gallery">Gallery</string>
+    <string name="gallery_photos">Photos</string>
+    <string name="gallery_albums">Albums</string>
+    <string name="recents">Recent</string>
+    <string name="hide_from_photos">Hide from Photos</string>
+    <string name="show_in_photos">Show in Photos</string>
+    <string name="album_pin">Pin</string>
+    <string name="album_unpin">Unpin</string>
+    <string name="back">Back</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="no_media">No photos or videos on this phone yet.</string>

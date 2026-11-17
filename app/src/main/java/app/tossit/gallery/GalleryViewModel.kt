@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.tossit.R
 import app.tossit.crop.CropResult
 import app.tossit.data.Folder
+import app.tossit.data.GalleryView
 import app.tossit.data.MediaItem
 import app.tossit.data.MediaRepository
 import app.tossit.data.NavMode
@@ -41,6 +42,7 @@ sealed interface GalleryUndo {
 
 private const val GRID_KEY = "gallery"
 private const val FOLDERS_KEY = "folders"
+private const val ALBUMS_KEY = "albums"
 
 /**
  * Galerie : tout le téléphone, du plus récent au plus ancien, relu à chaque changement. Les actions du visionneur
@@ -62,6 +64,9 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun <T> setting(flow: kotlinx.coroutines.flow.Flow<T>, initial: T) = flow.stateIn(viewModelScope, SharingStarted.Eagerly, initial)
     val columns = setting(settings.gridColumns(GRID_KEY), 4)
+    val albumColumns = setting(settings.gridColumns(ALBUMS_KEY, default = 3), 3)
+    val hidden = setting(settings.hiddenFolders, emptySet())
+    val view = setting(settings.galleryView, GalleryView.PHOTOS)
     val folderColumns = setting(settings.gridColumns(FOLDERS_KEY), 4)
     val pinned = setting(settings.pinnedFolders, emptyList())
     val undoSeconds = setting(settings.undoSeconds, 5)
@@ -83,6 +88,9 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun refresh() = mutex.withLock { _items.value = repo.allMedia() }
 
     fun setColumns(n: Int) = viewModelScope.launch { settings.setGridColumns(GRID_KEY, n) }
+    fun setAlbumColumns(n: Int) = viewModelScope.launch { settings.setGridColumns(ALBUMS_KEY, n) }
+    fun setView(v: GalleryView) = viewModelScope.launch { settings.setGalleryView(v) }
+    fun toggleHidden(path: String) = viewModelScope.launch { settings.toggleHidden(path) }
     fun setFolderColumns(n: Int) = viewModelScope.launch { settings.setGridColumns(FOLDERS_KEY, n) }
     fun togglePinned(path: String) = viewModelScope.launch { settings.togglePinned(path) }
     fun loadFolders() = viewModelScope.launch { _folders.value = repo.folders() }

@@ -16,6 +16,7 @@ data class MediaItem(
     val isFavorite: Boolean,
     val orientation: Int = 0, // rotation des photos selon MediaStore (0, 90, 180, 270), sens horaire
     val mimeType: String = "", // ex. image/jpeg ; décide du format de la version rognée
+    val dateAdded: Long = 0, // arrivée sur le téléphone (ms) : album Récents
 ) {
     // Calculée plutôt que stockée : MediaItem reste constructible dans les tests JVM, où Uri n'existe pas.
     val uri: Uri
