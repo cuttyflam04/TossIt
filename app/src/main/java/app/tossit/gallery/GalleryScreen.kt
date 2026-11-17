@@ -1,6 +1,21 @@
 package app.tossit.gallery
 
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import app.tossit.media.LocalUiPrefs
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,6 +122,8 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
             is GalleryUndo.Trash -> context.getString(R.string.trashed)
             is GalleryUndo.Move -> context.getString(R.string.moved_to, u.toName)
             is GalleryUndo.Crop -> context.getString(R.string.cropped)
+            is GalleryUndo.TrashMany -> context.resources.getQuantityString(R.plurals.trashed_many, u.entries.size, u.entries.size)
+            is GalleryUndo.MoveMany -> context.resources.getQuantityString(R.plurals.moved_many, u.entries.size, u.entries.size, u.toName)
         }
         val result = withTimeoutOrNull(undoSeconds * 1000L) {
             snackbar.showSnackbar(text, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
@@ -139,7 +156,36 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     val gridState = if (inAlbum) albumGrid else photosGrid
     val opened = openedId
 
+    // Sélection multiple : vide = mode normal. Effacée quand on change de vue ou d'album.
+    var selected by remember { mutableStateOf(emptySet<Long>()) }
+    var movingSelection by remember { mutableStateOf(false) }
+    LaunchedEffect(view, album) { selected = emptySet() }
+    // Les médias disparus (corbeille ailleurs…) quittent la sélection.
+    LaunchedEffect(shown) { if (selected.isNotEmpty()) selected = selected intersect shown.mapTo(HashSet()) { it.id } }
+    val selecting = selected.isNotEmpty()
+    val selectedItems = { shown.filter { it.id in selected } }
+
     if (inAlbum && opened == null) BackHandler { album = null }
+    BackHandler(enabled = selecting && opened == null) { selected = emptySet() } // déclaré après : passe devant
+
+    if (movingSelection) {
+        val folders by vm.folders.collectAsStateWithLifecycle()
+        val folderColumns by vm.folderColumns.collectAsStateWithLifecycle()
+        app.tossit.random.FolderSheet(
+            folders = folders,
+            pinned = pinned,
+            isVideo = selectedItems().any { it.isVideo },
+            onTogglePin = { vm.togglePinned(it) },
+            columns = folderColumns,
+            onColumnsChange = { vm.setFolderColumns(it) },
+            onPick = { path ->
+                movingSelection = false
+                vm.moveMany(selectedItems(), path, launcher::run)
+                selected = emptySet()
+            },
+            onDismiss = { movingSelection = false },
+        )
+    }
 
     Box(modifier) {
         when {
@@ -159,7 +205,13 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                 modifier = Modifier.fillMaxSize(),
             )
             else -> Column(Modifier.fillMaxSize()) {
-                if (inAlbum) {
+                if (selecting) {
+                    SelectionBar(
+                        count = selected.size,
+                        onClose = { selected = emptySet() },
+                        onSelectAll = { selected = shown.mapTo(HashSet()) { it.id } },
+                    )
+                } else if (inAlbum) {
                     val path = album!!
                     AlbumBar(
                         name = if (path == RECENTS) stringResource(R.string.recents) else folderName(path),
@@ -190,8 +242,30 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
                         )
-                        else -> MediaGrid(groups, columns, { vm.setColumns(it) }, gridState, onOpen = { openedId = it })
+                        else -> MediaGrid(
+                            groups, columns, { vm.setColumns(it) }, gridState,
+                            selected = selected,
+                            onSelectionChange = { selected = it },
+                            onOpen = { openedId = it },
+                        )
                     }
+                }
+                if (selecting) {
+                    val items = selectedItems()
+                    val addFavorite = favoriteTarget(items)
+                    SelectionActions(
+                        addFavorite = addFavorite,
+                        onShare = { app.tossit.media.shareMany(context, items) },
+                        onFavorite = { vm.favoriteMany(items, addFavorite, launcher::run) },
+                        onMove = {
+                            vm.loadFolders()
+                            movingSelection = true
+                        },
+                        onTrash = {
+                            vm.trashMany(items, launcher::run)
+                            selected = emptySet()
+                        },
+                    )
                 }
             }
         }
@@ -239,16 +313,166 @@ private fun AlbumBar(name: String, count: Int, hidden: Boolean, onBack: () -> Un
     }
 }
 
-/** Grille de médias groupés par jour (ou mois), avec leurs intitulés. */
+/** État d'un glissement de sélection : point de départ, sélection d'avant, cocher ou décocher. */
+private class DragSession {
+    var anchor = -1
+    var base = emptySet<Long>()
+    var adding = true
+}
+
+/**
+ * Grille de médias groupés par jour (ou mois), avec leurs intitulés. Appui long : sélection ; glisser sans lever
+ * coche toute la plage parcourue (la grille défile seule près des bords) ; en sélection, toucher coche/décoche.
+ */
 @Composable
-private fun MediaGrid(groups: List<GalleryGroup>, columns: Int, onColumnsChange: (Int) -> Unit, state: LazyGridState, onOpen: (Long) -> Unit) {
-    ZoomableGrid(columns = columns, onColumnsChange = onColumnsChange, state = state, maxColumns = 8, modifier = Modifier.fillMaxSize()) {
+private fun MediaGrid(
+    groups: List<GalleryGroup>,
+    columns: Int,
+    onColumnsChange: (Int) -> Unit,
+    state: LazyGridState,
+    selected: Set<Long>,
+    onSelectionChange: (Set<Long>) -> Unit,
+    onOpen: (Long) -> Unit,
+) {
+    val selecting = selected.isNotEmpty()
+    val ordered = remember(groups) { groups.flatMap { g -> g.items.map { it.id } } }
+    val rank = remember(ordered) { ordered.withIndex().associate { (i, id) -> id to i } }
+    val latestSelected by rememberUpdatedState(selected)
+    val latestOnChange by rememberUpdatedState(onSelectionChange)
+    val haptics = LocalView.current
+    val vibrations = LocalUiPrefs.current.vibrations
+    val session = remember { DragSession() }
+    var pointer by remember { mutableStateOf<Offset?>(null) } // doigt pendant un glissement de sélection
+    val edge = with(LocalDensity.current) { 72.dp.toPx() }
+
+    fun idAt(p: Offset): Long? = state.layoutInfo.visibleItemsInfo.firstOrNull {
+        p.x >= it.offset.x && p.x < it.offset.x + it.size.width && p.y >= it.offset.y && p.y < it.offset.y + it.size.height
+    }?.key as? Long
+
+    fun extendTo(p: Offset) {
+        val r = idAt(p)?.let { rank[it] } ?: return
+        latestOnChange(dragSelect(session.base, ordered, session.anchor, r, session.adding))
+    }
+
+    // Défilement automatique quand le doigt approche du haut ou du bas pendant un glissement.
+    LaunchedEffect(pointer != null) {
+        while (true) {
+            val p = pointer ?: break
+            val h = state.layoutInfo.viewportSize.height
+            val dy = when {
+                p.y < edge -> -(edge - p.y) / 3
+                p.y > h - edge -> (p.y - (h - edge)) / 3
+                else -> 0f
+            }
+            if (dy != 0f) {
+                state.scrollBy(dy)
+                extendTo(p)
+            }
+            delay(16)
+        }
+    }
+
+    ZoomableGrid(
+        columns = columns,
+        onColumnsChange = onColumnsChange,
+        state = state,
+        maxColumns = 8,
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(ordered) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { p ->
+                        val id = idAt(p) ?: return@detectDragGesturesAfterLongPress
+                        session.anchor = rank[id] ?: return@detectDragGesturesAfterLongPress
+                        session.adding = id !in latestSelected
+                        session.base = latestSelected
+                        pointer = p
+                        extendTo(p)
+                        if (vibrations) haptics.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    },
+                    onDragEnd = { pointer = null; session.anchor = -1 },
+                    onDragCancel = { pointer = null; session.anchor = -1 },
+                    onDrag = { change, _ ->
+                        if (session.anchor < 0) return@detectDragGesturesAfterLongPress
+                        change.consume()
+                        pointer = change.position
+                        extendTo(change.position)
+                    },
+                )
+            },
+    ) {
         groups.forEach { group ->
-            item(key = group.key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeader(group.label) }
+            item(key = group.key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                val ids = group.items.map { it.id }
+                GroupHeader(
+                    group.label,
+                    checked = if (selecting) selected.containsAll(ids) else null,
+                    onClick = { onSelectionChange(toggleGroup(selected, ids)) },
+                )
+            }
             items(group.items, key = { it.id }, contentType = { "media" }) { item ->
-                MediaThumbnail(item, Modifier.clickable { onOpen(item.id) })
+                val isSelected = item.id in selected
+                val scale by animateFloatAsState(if (isSelected) 0.86f else 1f, label = "select_scale")
+                Box(
+                    Modifier
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .clickable {
+                            when {
+                                !selecting -> onOpen(item.id)
+                                isSelected -> onSelectionChange(selected - item.id)
+                                else -> onSelectionChange(selected + item.id)
+                            }
+                        },
+                ) {
+                    MediaThumbnail(item)
+                    if (selecting) SelectDot(isSelected, Modifier.align(Alignment.TopStart).padding(6.dp))
+                }
             }
         }
+    }
+}
+
+/** Rond de sélection : contour blanc, ou plein (couleur d'accent) avec une coche. */
+@Composable
+private fun SelectDot(checked: Boolean, modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    Box(
+        modifier
+            .size(22.dp)
+            .background(if (checked) accent else Color.Black.copy(alpha = 0.25f), CircleShape)
+            .border(2.dp, if (checked) accent else Color.White, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) Icon(TossItIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+    }
+}
+
+/** Barre du haut en sélection : fermer, nombre, tout sélectionner. */
+@Composable
+private fun SelectionBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) { Icon(TossItIcons.Close, stringResource(R.string.close_selection)) }
+        Text(
+            LocalContext.current.resources.getQuantityString(R.plurals.selected_count, count, count),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onSelectAll) { Text(stringResource(R.string.select_all)) }
+    }
+}
+
+/** Barre du bas en sélection : mêmes boutons-icônes que la barre d'actions du visionneur. */
+@Composable
+private fun SelectionActions(addFavorite: Boolean, onShare: () -> Unit, onFavorite: () -> Unit, onMove: () -> Unit, onTrash: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        IconButton(onClick = onShare) { Icon(TossItIcons.Share, stringResource(R.string.share)) }
+        IconButton(onClick = onFavorite) {
+            if (addFavorite) Icon(TossItIcons.Heart, stringResource(R.string.add_favorite))
+            else Icon(TossItIcons.HeartFilled, stringResource(R.string.remove_favorite), tint = MaterialTheme.colorScheme.primary)
+        }
+        IconButton(onClick = onMove) { Icon(TossItIcons.Folder, stringResource(R.string.move)) }
+        IconButton(onClick = onTrash) { Icon(TossItIcons.Trash, stringResource(R.string.trash)) }
     }
 }
 
@@ -370,9 +594,12 @@ private fun gridIndexOf(groups: List<GalleryGroup>, id: Long): Int {
     return -1
 }
 
-/** Intitulé d'un jour ou d'un mois, dans la langue du téléphone. */
+/**
+ * Intitulé d'un jour ou d'un mois, dans la langue du téléphone. En sélection ([checked] non nul), un rond à droite
+ * et un toucher coche/décoche tout le groupe.
+ */
 @Composable
-private fun GroupHeader(label: GroupLabel) {
+private fun GroupHeader(label: GroupLabel, checked: Boolean? = null, onClick: () -> Unit = {}) {
     val locale = LocalConfiguration.current.locales[0]
     val text = when (label) {
         GroupLabel.Today -> stringResource(R.string.today)
@@ -380,11 +607,20 @@ private fun GroupHeader(label: GroupLabel) {
         is GroupLabel.Day -> DateTimeFormatter.ofPattern(if (label.withYear) "EEEE d MMMM yyyy" else "EEEE d MMMM", locale).format(label.date)
         is GroupLabel.Month -> DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(label.month)
     }.replaceFirstChar { it.titlecase(locale) }
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 10.dp, top = 18.dp, bottom = 6.dp),
-    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (checked != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 10.dp, end = 8.dp, top = 18.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        if (checked != null) SelectDot(checked, Modifier.size(20.dp))
+    }
 }

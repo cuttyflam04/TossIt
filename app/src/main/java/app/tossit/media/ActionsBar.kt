@@ -80,6 +80,23 @@ object ShareReturn {
     fun consume(): Boolean = pending.also { pending = false }
 }
 
+/** Partage de plusieurs médias d'un coup (sélection de la Galerie). */
+fun shareMany(context: Context, items: List<MediaItem>) {
+    if (items.isEmpty()) return
+    if (items.size == 1) return shareMedia(context, items[0])
+    ShareReturn.mark()
+    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = when {
+            items.all { it.isVideo } -> "video/*"
+            items.none { it.isVideo } -> "image/*"
+            else -> "*/*"
+        }
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, null))
+}
+
 fun shareMedia(context: Context, item: MediaItem) {
     ShareReturn.mark()
     val send = Intent(Intent.ACTION_SEND).apply {

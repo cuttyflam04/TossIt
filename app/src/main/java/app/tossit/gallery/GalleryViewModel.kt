@@ -38,6 +38,19 @@ sealed interface GalleryUndo {
 
     /** [item] = l'original (à la corbeille), [crop] = la version rognée à sa place. */
     data class Crop(override val item: MediaItem, override val index: Int, val crop: MediaItem) : GalleryUndo
+
+    /** Sélection mise à la corbeille : chaque média avec son rang. */
+    data class TrashMany(val entries: List<Pair<MediaItem, Int>>) : GalleryUndo {
+        override val item get() = entries.first().first
+        override val index get() = entries.first().second
+    }
+
+    /** Sélection déplacée vers [to] : chaque média (avant déplacement) et s'il a été déplacé par fichier. */
+    data class MoveMany(val entries: List<Pair<MediaItem, Boolean>>, val to: String) : GalleryUndo {
+        override val item get() = entries.first().first
+        override val index get() = -1
+        val toName get() = to.trimEnd('/').substringAfterLast('/')
+    }
 }
 
 private const val GRID_KEY = "gallery"
@@ -158,6 +171,44 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Sélection à la corbeille, en une seule requête. */
+    fun trashMany(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
+        mutex.withLock {
+            if (items.isEmpty()) return@withLock
+            if (request { run(repo.trashRequest(items, true)) }) {
+                val entries = items.map { it to indexOf(it) }.sortedBy { it.second }
+                items.forEach { put(it.id, null) }
+                _undo.value = GalleryUndo.TrashMany(entries)
+            } else {
+                fail(R.string.trash_failed)
+            }
+        }
+    }
+
+    /** Sélection déplacée vers [path] (les médias déjà dans ce dossier sont laissés). */
+    fun moveMany(items: List<MediaItem>, path: String, run: RequestRunner) = viewModelScope.launch {
+        mutex.withLock {
+            val moved = mutableListOf<Pair<MediaItem, Boolean>>()
+            for (item in items.filter { it.relativePath != path }) {
+                if (repo.move(item, path, run)) {
+                    moved += item to !folderAccepts(path, item.isVideo)
+                    put(item.id, item.copy(relativePath = path))
+                }
+            }
+            if (moved.isNotEmpty()) _undo.value = GalleryUndo.MoveMany(moved, path)
+            if (moved.size < items.count { it.relativePath != path }) fail(R.string.move_failed)
+        }
+    }
+
+    /** Favori sur une sélection, en une seule requête. */
+    fun favoriteMany(items: List<MediaItem>, fav: Boolean, run: RequestRunner) = viewModelScope.launch {
+        mutex.withLock {
+            if (items.isEmpty()) return@withLock
+            if (request { run(repo.favoriteRequest(items, fav)) }) items.forEach { put(it.id, it.copy(isFavorite = fav)) }
+            else fail(R.string.favorite_failed)
+        }
+    }
+
     /** Rogne [item] (au rang [index]) ; la version rognée prend sa place. Va au bout même si l'écran part. */
     suspend fun crop(item: MediaItem, index: Int, fractions: FloatArray, run: RequestRunner): Boolean = viewModelScope.async {
         mutex.withLock {
@@ -191,6 +242,17 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         back.also { if (it && !undo.byFile) put(undo.item.id, undo.item) }
                     }
+                    is GalleryUndo.TrashMany -> request { run(repo.trashRequest(undo.entries.map { it.first }, false)) }.also {
+                        if (it) undo.entries.forEach { (item, index) -> put(item.id, item, index) }
+                    }
+                    is GalleryUndo.MoveMany -> undo.entries.map { (item, byFile) ->
+                        val back = if (!byFile && folderAccepts(item.relativePath, item.isVideo)) {
+                            repo.move(item.copy(relativePath = undo.to), item.relativePath, run)
+                        } else {
+                            repo.moveFile(undo.to, item.name, item.relativePath) != null
+                        }
+                        back.also { ok -> if (ok && !byFile) put(item.id, item) }
+                    }.all { it }
                     is GalleryUndo.Crop -> repo.undoCrop(undo.item, undo.crop, run).also {
                         if (it) {
                             put(undo.crop.id, null)

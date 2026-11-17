@@ -13,6 +13,21 @@
     <string name="album_pin">Pin</string>
     <string name="album_unpin">Unpin</string>
     <string name="back">Back</string>
+    <string name="move">Move</string>
+    <string name="trash">Move to trash</string>
+    <string name="close_selection">Close selection</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="trashed_many">
+        <item quantity="one">%d moved to trash</item>
+        <item quantity="other">%d moved to trash</item>
+    </plurals>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d moved to %2$s</item>
+        <item quantity="other">%1$d moved to %2$s</item>
+    </plurals>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="no_media">No photos or videos on this phone yet.</string>

@@ -10,6 +10,21 @@
     <string name="album_pin">Épingler</string>
     <string name="album_unpin">Désépingler</string>
     <string name="back">Retour</string>
+    <string name="move">Déplacer</string>
+    <string name="trash">Mettre à la corbeille</string>
+    <string name="close_selection">Fermer la sélection</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <plurals name="trashed_many">
+        <item quantity="one">%d mis à la corbeille</item>
+        <item quantity="other">%d mis à la corbeille</item>
+    </plurals>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d déplacé vers %2$s</item>
+        <item quantity="other">%1$d déplacés vers %2$s</item>
+    </plurals>
     <string name="today">Aujourd\'hui</string>
     <string name="yesterday">Hier</string>
     <string name="no_media">Aucune photo ni vidéo sur ce téléphone.</string>
