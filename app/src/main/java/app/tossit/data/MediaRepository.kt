@@ -77,6 +77,14 @@ class MediaRepository(context: Context) {
     /** Tout le téléphone (galerie), du plus récent au plus ancien. */
     suspend fun allMedia(): List<MediaItem> = query(typesSql(true, true), emptyArray()).sortedByDescending { it.dateTaken }
 
+    /** Corbeille Android (partagée avec la Galerie Samsung), du plus récemment jeté au plus ancien. */
+    suspend fun trashed(): List<MediaItem> =
+        query(typesSql(true, true), emptyArray(), trashedOnly = true).sortedByDescending { it.dateExpires }
+
+    /** Suppression définitive (la confirmation est demandée par l'app avant). */
+    fun deleteRequest(items: List<MediaItem>): PendingIntent =
+        MediaStore.createDeleteRequest(resolver, items.map { it.uri })
+
     suspend fun favorites(): List<MediaItem> = query(typesSql(true, true), emptyArray(), favoritesOnly = true)
 
     fun trashRequest(items: List<MediaItem>, trashed: Boolean): PendingIntent =
@@ -317,13 +325,14 @@ class MediaRepository(context: Context) {
         return "${FileColumns.MEDIA_TYPE} IN (${types.joinToString()})"
     }
 
-    private suspend fun query(sql: String, args: Array<String>, favoritesOnly: Boolean = false) =
+    private suspend fun query(sql: String, args: Array<String>, favoritesOnly: Boolean = false, trashedOnly: Boolean = false) =
         withContext(Dispatchers.IO) {
             val queryArgs = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, sql)
                 putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args)
             }
             if (favoritesOnly) queryArgs.putInt(MediaStore.QUERY_ARG_MATCH_FAVORITE, MediaStore.MATCH_ONLY)
+            if (trashedOnly) queryArgs.putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
             resolver.query(files, PROJECTION, queryArgs, null)?.use { c ->
                 val id = c.getColumnIndexOrThrow(FileColumns._ID)
                 val type = c.getColumnIndexOrThrow(FileColumns.MEDIA_TYPE)
@@ -338,6 +347,7 @@ class MediaRepository(context: Context) {
                 val orientation = c.getColumnIndexOrThrow(FileColumns.ORIENTATION)
                 val mime = c.getColumnIndexOrThrow(FileColumns.MIME_TYPE)
                 val added = c.getColumnIndexOrThrow(FileColumns.DATE_ADDED)
+                val expires = c.getColumnIndexOrThrow(FileColumns.DATE_EXPIRES)
                 buildList {
                     while (c.moveToNext()) {
                         val isVideo = c.getInt(type) == FileColumns.MEDIA_TYPE_VIDEO
@@ -355,6 +365,7 @@ class MediaRepository(context: Context) {
                                 orientation = if (isVideo) 0 else c.getInt(orientation),
                                 mimeType = c.getString(mime).orEmpty(),
                                 dateAdded = c.getLong(added) * 1000,
+                                dateExpires = c.getLong(expires) * 1000,
                             ),
                         )
                     }
@@ -397,7 +408,7 @@ class MediaRepository(context: Context) {
             FileColumns._ID, FileColumns.MEDIA_TYPE, FileColumns.DISPLAY_NAME, FileColumns.RELATIVE_PATH,
             FileColumns.DATE_TAKEN, FileColumns.DATE_MODIFIED, FileColumns.SIZE, FileColumns.WIDTH,
             FileColumns.HEIGHT, FileColumns.IS_FAVORITE, FileColumns.ORIENTATION, FileColumns.MIME_TYPE,
-            FileColumns.DATE_ADDED,
+            FileColumns.DATE_ADDED, FileColumns.DATE_EXPIRES,
         )
 
         /** Balises EXIF recopiées de l'original dans un rognage JPEG. */

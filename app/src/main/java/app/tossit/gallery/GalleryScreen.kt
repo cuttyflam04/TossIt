@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,6 +95,10 @@ private const val MONTH_COLUMNS = 7
 /** Chemin réservé de l'album Récents (aucun dossier réel ne commence par un caractère nul). */
 private const val RECENTS = "\u0000recents"
 
+/** Chemin réservé de l'album Corbeille. */
+private const val TRASH = "\u0000trash"
+private const val TRASH_DAYS_MS = 30 * 86_400_000L
+
 /** Onglet Galerie : Photos (tout, par date) ou Albums (dossiers, Récents en tête) ; toucher un média ouvre le visionneur. */
 @Composable
 fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier, vm: GalleryViewModel = viewModel()) {
@@ -106,6 +111,10 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     val undo by vm.undo.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val undoSeconds by vm.undoSeconds.collectAsStateWithLifecycle()
+    val trashed by vm.trashed.collectAsStateWithLifecycle()
+    val threshold by vm.threshold.collectAsStateWithLifecycle()
+    val tilt by vm.tilt.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf<List<MediaItem>?>(null) } // suppression définitive à confirmer
     var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var album by rememberSaveable { mutableStateOf<String?>(null) } // album ouvert (ou RECENTS)
     // États de défilement gardés pendant le visionneur ou un album ouvert : retour au même endroit.
@@ -139,18 +148,24 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     val list = all
     val inAlbum = view == GalleryView.ALBUMS && album != null
     // La liste affichée (et parcourue par le visionneur).
-    val shown: List<MediaItem> = remember(list, view, album, hidden) {
+    val inTrash = inAlbum && album == TRASH
+    val shown: List<MediaItem> = remember(list, view, album, hidden, trashed) {
         when {
             list == null -> emptyList()
             view == GalleryView.PHOTOS -> visiblePhotos(list, hidden)
             album == RECENTS -> recents(list)
+            album == TRASH -> trashed
             album != null -> albumItems(list, album!!)
             else -> emptyList()
         }
     }
     val byMonth = columns >= MONTH_COLUMNS
     val groups = remember(shown, byMonth, album, view) {
-        val dateOf: (MediaItem) -> Long = if (album == RECENTS && inAlbum) ({ it.dateAdded }) else ({ it.dateTaken })
+        val dateOf: (MediaItem) -> Long = when {
+            album == RECENTS && inAlbum -> ({ it.dateAdded })
+            album == TRASH && inAlbum -> ({ it.dateExpires - TRASH_DAYS_MS }) // jour où il a été jeté
+            else -> ({ it.dateTaken })
+        }
         groupMedia(shown, LocalDate.now(), ZoneId.systemDefault(), byMonth, dateOf)
     }
     val gridState = if (inAlbum) albumGrid else photosGrid
@@ -167,6 +182,23 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
 
     if (inAlbum && opened == null) BackHandler { album = null }
     BackHandler(enabled = selecting && opened == null) { selected = emptySet() } // déclaré après : passe devant
+
+    confirmDelete?.let { targets ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            icon = { Icon(TossItIcons.Trash, null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(stringResource(R.string.delete_confirm_title)) },
+            text = { Text(context.resources.getQuantityString(R.plurals.delete_confirm, targets.size, targets.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.deleteForever(targets, launcher::run)
+                    confirmDelete = null
+                    selected = emptySet()
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 
     if (movingSelection) {
         val folders by vm.folders.collectAsStateWithLifecycle()
@@ -190,6 +222,16 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
     Box(modifier) {
         when {
             list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            opened != null && shown.isNotEmpty() && inTrash -> TrashViewer(
+                items = shown,
+                startId = opened,
+                threshold = threshold,
+                tilt = tilt,
+                onRestore = { vm.restore(listOf(it), launcher::run) },
+                onDelete = { confirmDelete = listOf(it) },
+                onClose = { openedId = null },
+                modifier = Modifier.fillMaxSize(),
+            )
             opened != null && shown.isNotEmpty() -> GalleryViewer(
                 items = shown,
                 startId = opened,
@@ -213,12 +255,18 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                     )
                 } else if (inAlbum) {
                     val path = album!!
+                    val virtual = path == RECENTS || path == TRASH
                     AlbumBar(
-                        name = if (path == RECENTS) stringResource(R.string.recents) else folderName(path),
+                        name = when (path) {
+                            RECENTS -> stringResource(R.string.recents)
+                            TRASH -> stringResource(R.string.trash_album)
+                            else -> folderName(path)
+                        },
                         count = shown.size,
-                        hidden = path != RECENTS && path in hidden,
+                        hidden = !virtual && path in hidden,
                         onBack = { album = null },
-                        onToggleHidden = if (path == RECENTS) null else ({ vm.toggleHidden(path) }),
+                        onToggleHidden = if (virtual) null else ({ vm.toggleHidden(path) }),
+                        onEmptyTrash = if (path == TRASH && shown.isNotEmpty()) ({ confirmDelete = shown }) else null,
                     )
                 } else {
                     ViewSwitch(view, onChange = { vm.setView(it) })
@@ -227,6 +275,7 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                     when {
                         view == GalleryView.ALBUMS && album == null -> AlbumGrid(
                             all = list,
+                            trashed = trashed,
                             pinned = pinned,
                             hidden = hidden,
                             columns = albumColumns,
@@ -237,7 +286,7 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                             onTogglePinned = { vm.togglePinned(it) },
                         )
                         shown.isEmpty() -> Text(
-                            stringResource(R.string.no_media),
+                            stringResource(if (inTrash) R.string.trash_empty_state else R.string.no_media),
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -247,10 +296,22 @@ fun GalleryScreen(launcher: MediaRequestLauncher, modifier: Modifier = Modifier,
                             selected = selected,
                             onSelectionChange = { selected = it },
                             onOpen = { openedId = it },
+                            showDaysLeft = inTrash,
                         )
                     }
                 }
-                if (selecting) {
+                if (selecting && inTrash) {
+                    val items = selectedItems()
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        IconButton(onClick = {
+                            vm.restore(items, launcher::run)
+                            selected = emptySet()
+                        }) { Icon(TossItIcons.Reset, stringResource(R.string.restore)) }
+                        IconButton(onClick = { confirmDelete = items }) {
+                            Icon(TossItIcons.Trash, stringResource(R.string.delete_forever), tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                } else if (selecting) {
                     val items = selectedItems()
                     val addFavorite = favoriteTarget(items)
                     SelectionActions(
@@ -294,12 +355,24 @@ private fun ViewSwitch(view: GalleryView, onChange: (GalleryView) -> Unit) {
 
 /** Barre d'un album ouvert : retour, nom, nombre ; œil pour masquer/afficher l'album dans Photos. */
 @Composable
-private fun AlbumBar(name: String, count: Int, hidden: Boolean, onBack: () -> Unit, onToggleHidden: (() -> Unit)?) {
+private fun AlbumBar(
+    name: String,
+    count: Int,
+    hidden: Boolean,
+    onBack: () -> Unit,
+    onToggleHidden: (() -> Unit)?,
+    onEmptyTrash: (() -> Unit)? = null,
+) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(TossItIcons.Back, stringResource(R.string.back)) }
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(count.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onEmptyTrash != null) {
+            TextButton(onClick = onEmptyTrash) {
+                Text(stringResource(R.string.empty_trash), color = MaterialTheme.colorScheme.error)
+            }
         }
         if (onToggleHidden != null) {
             IconButton(onClick = onToggleHidden) {
@@ -333,6 +406,7 @@ private fun MediaGrid(
     selected: Set<Long>,
     onSelectionChange: (Set<Long>) -> Unit,
     onOpen: (Long) -> Unit,
+    showDaysLeft: Boolean = false, // corbeille : jours avant l'effacement sur chaque miniature
 ) {
     val selecting = selected.isNotEmpty()
     val ordered = remember(groups) { groups.flatMap { g -> g.items.map { it.id } } }
@@ -425,11 +499,26 @@ private fun MediaGrid(
                         },
                 ) {
                     MediaThumbnail(item)
+                    if (showDaysLeft) DaysLeftPill(item, Modifier.align(Alignment.BottomStart).padding(4.dp))
                     if (selecting) SelectDot(isSelected, Modifier.align(Alignment.TopStart).padding(6.dp))
                 }
             }
         }
     }
+}
+
+/** Corbeille : jours restants avant l'effacement automatique (« 12 j »), en pastille sombre. */
+@Composable
+internal fun DaysLeftPill(item: MediaItem, modifier: Modifier = Modifier) {
+    val days = daysLeft(item.dateExpires, System.currentTimeMillis())
+    Text(
+        stringResource(R.string.days_left, days),
+        color = Color.White,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 /** Rond de sélection : contour blanc, ou plein (couleur d'accent) avec une coche. */
@@ -480,6 +569,7 @@ private fun SelectionActions(addFavorite: Boolean, onShare: () -> Unit, onFavori
 @Composable
 private fun AlbumGrid(
     all: List<MediaItem>,
+    trashed: List<MediaItem>,
     pinned: List<String>,
     hidden: Set<String>,
     columns: Int,
@@ -497,6 +587,13 @@ private fun AlbumGrid(
                 AlbumCard(stringResource(R.string.recents), recent.size, cover, hidden = false, pinned = false, onClick = { onOpen(RECENTS) })
             }
         }
+        item(key = TRASH) {
+            AlbumCard(
+                stringResource(R.string.trash_album), trashed.size, trashed.firstOrNull(), hidden = false, pinned = false,
+                placeholder = TossItIcons.Trash,
+                onClick = { onOpen(TRASH) },
+            )
+        }
         items(list, key = { it.path }) { a ->
             AlbumCard(
                 a.name, a.count, a.cover, a.hidden, pinned = a.path in pinned,
@@ -513,10 +610,11 @@ private fun AlbumGrid(
 private fun AlbumCard(
     name: String,
     count: Int,
-    cover: MediaItem,
+    cover: MediaItem?,
     hidden: Boolean,
     pinned: Boolean,
     onClick: () -> Unit,
+    placeholder: androidx.compose.ui.graphics.vector.ImageVector? = null, // album vide (corbeille)
     onToggleHidden: (() -> Unit)? = null,
     onTogglePinned: (() -> Unit)? = null,
 ) {
@@ -529,17 +627,27 @@ private fun AlbumCard(
             .padding(6.dp),
     ) {
         Box {
-            AsyncImage(
-                model = thumbRequest(context, cover),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .alpha(if (hidden) 0.4f else 1f),
-            )
+            val tile = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .alpha(if (hidden) 0.4f else 1f)
+            if (cover != null) {
+                AsyncImage(model = thumbRequest(context, cover), contentDescription = null, contentScale = ContentScale.Crop, modifier = tile)
+            } else {
+                Box(tile, contentAlignment = Alignment.Center) {
+                    placeholder?.let { Icon(it, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp)) }
+                }
+            }
+            if (cover != null && placeholder != null) {
+                // Corbeille non vide : son icône en pastille, pour la distinguer d'un dossier.
+                Icon(
+                    placeholder, null, tint = Color.White,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                        .background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(4.dp).size(14.dp),
+                )
+            }
             if (hidden || pinned) {
                 Icon(
                     if (hidden) TossItIcons.Hidden else TossItIcons.Pin,

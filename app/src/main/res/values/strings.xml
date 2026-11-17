@@ -13,6 +13,19 @@
     <string name="album_pin">Pin</string>
     <string name="album_unpin">Unpin</string>
     <string name="back">Back</string>
+    <string name="trash_album">Trash</string>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="delete_failed">Couldn\'t delete</string>
+    <string name="trash_empty_state">The trash is empty.</string>
+    <string name="days_left">%d d</string>
+    <plurals name="delete_confirm">
+        <item quantity="one">%d item will be erased for good. This can\'t be undone.</item>
+        <item quantity="other">%d items will be erased for good. This can\'t be undone.</item>
+    </plurals>
+    <string name="delete_confirm_title">Delete forever?</string>
+    <string name="delete">Delete</string>
     <string name="move">Move</string>
     <string name="trash">Move to trash</string>
     <string name="close_selection">Close selection</string>

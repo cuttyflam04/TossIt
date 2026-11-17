@@ -48,6 +48,16 @@ habituelles (corbeille, déplacer, partager, favori, rogner), sans avoir à ouvr
   **Déplacer** (panneau des dossiers existant), **Partager** (partage multiple), **Favori** (ajoute ; retire si
   tous l'étaient déjà).
 
+### E3b — Corbeille (ajoutée le 2026-11-17 à la demande de l'utilisateur)
+- La corbeille Android (partagée avec la Galerie Samsung) : album **« Corbeille »** juste après Récents
+  (couverture = dernier élément mis à la corbeille ; icône corbeille si vide).
+- Grille des éléments, chacun avec les **jours restants** avant l'effacement automatique (« 12 j »), du plus
+  récemment jeté au plus ancien ; nom affiché sans le préfixe `.trashed-…`.
+- Visionneur simple (gauche/droite) avec **Restaurer** et **Supprimer définitivement** ; sélection multiple avec
+  les mêmes deux actions ; **« Vider la corbeille »** dans la barre de l'album.
+- Suppression définitive et vidage : **fenêtre de confirmation** (irréversible). Essais uniquement sur les images de
+  `Pictures/TossItTest`.
+
 ### E4 — Recherche
 - Icône loupe en haut de Photos ; champ de recherche ; résultats en grille (même visionneur).
 - Correspond si chaque mot tapé se trouve dans : le nom du fichier, le nom du dossier, ou la date
@@ -56,8 +66,8 @@ habituelles (corbeille, déplacer, partager, favori, rogner), sans avoir à ouvr
 - Les dossiers masqués sont exclus.
 
 ## Hors champ
-- Albums virtuels (Vidéos, Captures, Récents), carte, reconnaissance de visages ou d'objets, corbeille dans l'app
-  (la corbeille reste celle de la Galerie Samsung), création d'albums, renommage.
+- Albums virtuels (Vidéos, Captures, Récents), carte, reconnaissance de visages ou d'objets, création d'albums,
+  renommage.
 
 ## Tests
 - JVM (TDD) : groupement par jour/mois et intitulés (aujourd'hui, hier, année), correspondance de la recherche

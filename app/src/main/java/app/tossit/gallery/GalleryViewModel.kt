@@ -98,7 +98,39 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun refresh() = mutex.withLock { _items.value = repo.allMedia() }
+    private val _trashed = MutableStateFlow<List<MediaItem>>(emptyList())
+    val trashed: StateFlow<List<MediaItem>> = _trashed.asStateFlow()
+
+    private suspend fun refresh() = mutex.withLock {
+        _items.value = repo.allMedia()
+        _trashed.value = repo.trashed()
+    }
+
+    /** Corbeille : remet les médias à leur place. */
+    fun restore(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
+        mutex.withLock {
+            if (items.isEmpty()) return@withLock
+            if (request { run(repo.trashRequest(items, false)) }) {
+                val ids = items.mapTo(HashSet()) { it.id }
+                _trashed.value = _trashed.value.filterNot { it.id in ids }
+            } else {
+                fail(R.string.restore_failed)
+            }
+        }
+    }
+
+    /** Corbeille : suppression définitive (l'écran a déjà demandé confirmation). */
+    fun deleteForever(items: List<MediaItem>, run: RequestRunner) = viewModelScope.launch {
+        mutex.withLock {
+            if (items.isEmpty()) return@withLock
+            if (request { run(repo.deleteRequest(items)) }) {
+                val ids = items.mapTo(HashSet()) { it.id }
+                _trashed.value = _trashed.value.filterNot { it.id in ids }
+            } else {
+                fail(R.string.delete_failed)
+            }
+        }
+    }
 
     fun setColumns(n: Int) = viewModelScope.launch { settings.setGridColumns(GRID_KEY, n) }
     fun setAlbumColumns(n: Int) = viewModelScope.launch { settings.setGridColumns(ALBUMS_KEY, n) }

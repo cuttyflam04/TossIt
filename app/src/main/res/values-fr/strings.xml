@@ -10,6 +10,19 @@
     <string name="album_pin">Épingler</string>
     <string name="album_unpin">Désépingler</string>
     <string name="back">Retour</string>
+    <string name="trash_album">Corbeille</string>
+    <string name="restore">Restaurer</string>
+    <string name="delete_forever">Supprimer définitivement</string>
+    <string name="empty_trash">Vider la corbeille</string>
+    <string name="delete_failed">Suppression impossible</string>
+    <string name="trash_empty_state">La corbeille est vide.</string>
+    <string name="days_left">%d j</string>
+    <plurals name="delete_confirm">
+        <item quantity="one">%d élément sera effacé pour toujours. Impossible de revenir en arrière.</item>
+        <item quantity="other">%d éléments seront effacés pour toujours. Impossible de revenir en arrière.</item>
+    </plurals>
+    <string name="delete_confirm_title">Supprimer définitivement ?</string>
+    <string name="delete">Supprimer</string>
     <string name="move">Déplacer</string>
     <string name="trash">Mettre à la corbeille</string>
     <string name="close_selection">Fermer la sélection</string>
