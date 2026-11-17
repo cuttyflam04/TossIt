@@ -81,7 +81,7 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Box(modifier.aspectRatio(1f)) {
         AsyncImage(
-            model = mediaRequest(context, item, THUMB_SIZE_PX),
+            model = thumbRequest(context, item),
             contentDescription = item.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
